@@ -1,0 +1,16 @@
+{
+  "string": [
+    {
+      "name": "module_desc",
+      "value": "情头聚合站主模块"
+    },
+    {
+      "name": "EntryAbility_desc",
+      "value": "情头聚合站"
+    },
+    {
+      "name": "EntryAbility_label",
+      "value": "情头聚合站"
+    }
+  ]
+}

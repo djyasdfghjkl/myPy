@@ -1,0 +1,394 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>爱丽丝书屋 - 搜索下载工具</title>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body { font-family: -apple-system, 'Microsoft YaHei', sans-serif; background: #f5f5f5; color: #333; }
+.header { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: #fff; padding: 20px; text-align: center; }
+.header h1 { font-size: 24px; margin-bottom: 5px; }
+.header p { opacity: .85; font-size: 14px; }
+.container { max-width: 900px; margin: 0 auto; padding: 15px; }
+.search-box { background: #fff; border-radius: 12px; padding: 20px; box-shadow: 0 2px 8px rgba(0,0,0,.08); margin-bottom: 15px; display: flex; gap: 10px; }
+.search-box input { flex: 1; padding: 12px 16px; border: 2px solid #e0e0e0; border-radius: 8px; font-size: 16px; outline: none; transition: border .2s; }
+.search-box input:focus { border-color: #667eea; }
+.search-box button { padding: 12px 30px; background: #667eea; color: #fff; border: none; border-radius: 8px; font-size: 16px; cursor: pointer; transition: background .2s; white-space: nowrap; }
+.search-box button:hover { background: #5a6fd6; }
+.search-box button:disabled { background: #ccc; cursor: not-allowed; }
+.stats { font-size: 14px; color: #666; margin-bottom: 10px; }
+.pagination { display: flex; justify-content: center; gap: 8px; margin: 15px 0; align-items: center; }
+.pagination button { padding: 8px 20px; border: 1px solid #ddd; border-radius: 6px; background: #fff; cursor: pointer; }
+.pagination button:hover { background: #f0f0f0; }
+.pagination button:disabled { opacity: .4; cursor: not-allowed; }
+.pagination span { font-size: 14px; color: #666; }
+.book { background: #fff; border-radius: 10px; padding: 16px; margin-bottom: 10px; box-shadow: 0 1px 4px rgba(0,0,0,.06); display: flex; align-items: flex-start; gap: 12px; }
+.book .check { margin-top: 3px; }
+.book .check input { width: 18px; height: 18px; cursor: pointer; }
+.book .info { flex: 1; min-width: 0; }
+.book .info .title { font-size: 16px; font-weight: 600; cursor: pointer; color: #333; }
+.book .info .title:hover { color: #667eea; }
+.book .info .meta { font-size: 13px; color: #888; margin-top: 4px; }
+.book .info .meta .dot { margin: 0 6px; }
+.book .info .tags { margin-top: 4px; }
+.book .info .tags span { display: inline-block; background: #f0f0f5; color: #667eea; font-size: 12px; padding: 2px 8px; border-radius: 4px; margin-right: 4px; }
+.book .info .desc { font-size: 13px; color: #666; margin-top: 6px; line-height: 1.5; max-height: 40px; overflow: hidden; }
+.batch-bar { position: sticky; bottom: 0; background: #fff; border-radius: 12px 12px 0 0; box-shadow: 0 -2px 10px rgba(0,0,0,.1); padding: 12px 20px; display: flex; justify-content: space-between; align-items: center; margin-top: 10px; }
+.batch-bar .count { font-size: 14px; color: #666; }
+.batch-bar .count b { color: #667eea; }
+.batch-bar button { padding: 10px 28px; background: linear-gradient(135deg, #667eea, #764ba2); color: #fff; border: none; border-radius: 8px; font-size: 15px; cursor: pointer; transition: opacity .2s; }
+.batch-bar button:hover { opacity: .9; }
+.batch-bar button:disabled { opacity: .4; cursor: not-allowed; }
+.download-section { margin-top: 15px; }
+.download-item { background: #fff; border-radius: 10px; padding: 16px; margin-bottom: 10px; box-shadow: 0 1px 4px rgba(0,0,0,.06); }
+.download-item .title { font-weight: 600; font-size: 15px; margin-bottom: 8px; }
+.download-item .progress-bar { height: 8px; background: #e8e8e8; border-radius: 4px; overflow: hidden; margin-bottom: 8px; }
+.download-item .progress-bar .fill { height: 100%; background: linear-gradient(90deg, #667eea, #764ba2); border-radius: 4px; transition: width .3s; width: 0%; }
+.download-item .log { font-size: 13px; color: #666; max-height: 120px; overflow-y: auto; }
+.download-item .log .line { padding: 2px 0; }
+.download-item .log .ok { color: #52c41a; }
+.download-item .log .err { color: #ff4d4f; }
+.download-item .done-badge { display: inline-block; background: #52c41a; color: #fff; padding: 4px 12px; border-radius: 4px; font-size: 13px; margin-top: 6px; }
+.loading { text-align: center; padding: 30px; color: #999; }
+.loading .spinner { display: inline-block; width: 24px; height: 24px; border: 3px solid #e0e0e0; border-top-color: #667eea; border-radius: 50%; animation: spin .8s linear infinite; margin-bottom: 10px; }
+@keyframes spin { to { transform: rotate(360deg); } }
+.empty { text-align: center; padding: 40px 20px; color: #bbb; }
+.empty .icon { font-size: 48px; margin-bottom: 10px; }
+.no-select { text-align: center; padding: 20px; color: #999; }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <h1>📚 爱丽丝书屋</h1>
+  <p>搜索书名 / 作者 / 标签，勾选后下载到本地</p>
+</div>
+
+<div class="container">
+  <!-- 搜索栏 -->
+  <div class="search-box">
+    <input id="searchInput" type="text" placeholder="输入关键词搜索..." onkeydown="if(event.key==='Enter') doSearch()">
+    <button id="searchBtn" onclick="doSearch()">🔍 搜索</button>
+  </div>
+
+  <!-- 合并下载选项 -->
+  <div class="search-box" style="padding: 12px 20px; margin-bottom: 10px;">
+    <label style="display:flex; align-items:center; gap:8px; cursor:pointer; font-size:14px;">
+      <input type="checkbox" id="mergeMode" checked style="width:18px; height:18px;">
+      <div>
+        <div style="font-weight:600;">合并下载（整本一个 txt 文件）</div>
+        <div style="font-size:12px; color:#888; margin-top:2px;">勾选后每本书合并为一个 txt 文件，阅读更方便</div>
+      </div>
+    </label>
+  </div>
+
+  <!-- 统计 & 分页 -->
+  <div class="stats" id="stats" style="display:none"></div>
+  <div class="pagination" id="pagination" style="display:none">
+    <button id="prevBtn" onclick="goPage(-1)">◀ 上一页</button>
+    <span id="pageInfo"></span>
+    <button id="nextBtn" onclick="goPage(1)">下一页 ▶</button>
+  </div>
+
+  <!-- 搜索结果 -->
+  <div id="results"></div>
+
+  <!-- 底部操作栏 -->
+  <div class="batch-bar" id="batchBar" style="display:none">
+    <div class="count">已选 <b id="selectedCount">0</b> 本</div>
+    <button id="downloadBtn" onclick="startDownload()">⬇ 开始下载</button>
+  </div>
+
+  <!-- 下载进度 -->
+  <div id="downloads" class="download-section"></div>
+</div>
+
+<script>
+// ========== 状态 ==========
+let state = {
+  keyword: '',
+  page: 1,
+  totalPages: 1,
+  totalResults: 0,
+  allBooks: [],
+  selected: new Set(),
+  isDownloading: false,
+  loadedPages: 0,
+}
+
+// ========== API 调用 ==========
+async function callAPI(url) {
+  try {
+    const resp = await fetch(url)
+    return await resp.json()
+  } catch (e) {
+    console.error(e)
+    return null
+  }
+}
+
+// ========== 搜索 ==========
+async function doSearch(page) {
+  const keyword = document.getElementById('searchInput').value.trim()
+  if (!keyword) return
+
+  state.keyword = keyword
+  state.page = page || 1
+  state.selected = new Set()
+  state.loadedPages = 0
+  document.getElementById('downloads').innerHTML = ''
+
+  document.getElementById('searchBtn').disabled = true
+  document.getElementById('searchBtn').textContent = '搜索中...'
+  document.getElementById('results').innerHTML = '<div class="loading"><div class="spinner"></div><br>搜索中...</div>'
+
+  const data = await callAPI(`/api/search?q=${encodeURIComponent(keyword)}&page=1`)
+  
+  if (!data || !data.books || data.books.length === 0) {
+    document.getElementById('results').innerHTML = '<div class="empty"><div class="icon">📭</div><p>没有找到相关内容</p></div>'
+    document.getElementById('stats').style.display = 'none'
+    document.getElementById('pagination').style.display = 'none'
+    document.getElementById('batchBar').style.display = 'none'
+    document.getElementById('searchBtn').disabled = false
+    document.getElementById('searchBtn').textContent = '🔍 搜索'
+    return
+  }
+
+  state.allBooks = data.books
+  state.totalResults = data.total
+  state.totalPages = data.total_pages
+  state.loadedPages = 1
+
+  renderPage(1)
+  updatePagination()
+  updateBatchBar()
+  
+  document.getElementById('searchBtn').disabled = false
+  document.getElementById('searchBtn').textContent = '🔍 搜索'
+}
+
+// ========== 翻页 ==========
+async function goPage(delta) {
+  const newPage = state.page + delta
+  if (newPage < 1 || newPage > state.totalPages) return
+  state.page = newPage
+
+  // 检查是否已加载
+  const neededPages = Math.ceil(state.page / 3)
+  if (state.page > state.loadedPages) {
+    document.getElementById('results').innerHTML = '<div class="loading"><div class="spinner"></div><br>加载中...</div>'
+    for (let p = state.loadedPages + 1; p <= state.page; p++) {
+      const data = await callAPI(`/api/search?q=${encodeURIComponent(state.keyword)}&page=${p}`)
+      if (data && data.books) {
+        state.allBooks = state.allBooks.concat(data.books)
+        state.loadedPages = p
+      }
+    }
+  }
+
+  renderPage(state.page)
+  updatePagination()
+}
+
+// ========== 渲染 ==========
+function renderPage(page) {
+  const start = (page - 1) * 10
+  const end = Math.min(start + 10, state.allBooks.length)
+  const books = state.allBooks.slice(start, end)
+
+  document.getElementById('stats').style.display = 'block'
+  document.getElementById('stats').textContent = `共 ${state.totalResults} 本书`
+
+  let html = ''
+  books.forEach((book, i) => {
+    const idx = start + i + 1
+    const tags = (book.tags || []).map(t => `<span>${t}</span>`).join(' ')
+    const statusIcon = (book.status || '').includes('连载') ? '🟢' : '✅'
+    const checked = state.selected.has(book.id) ? 'checked' : ''
+
+    html += `
+      <div class="book">
+        <div class="check">
+          <input type="checkbox" ${checked} onchange="toggleSelect('${book.id}', this.checked)">
+        </div>
+        <div class="info">
+          <div class="title" onclick="toggleSelect('${book.id}', !document.querySelector('.book .check input[data-id=\\'${book.id}\\']')?.checked)">[${idx}] ${escapeHtml(book.title)}</div>
+          <div class="meta">
+            ${statusIcon} ${book.words || '?'}字 <span class="dot">|</span> 作者: ${escapeHtml(book.author || '未知')} <span class="dot">|</span> ${book.status || ''}
+          </div>
+          <div class="tags">${tags}</div>
+          <div class="desc">${escapeHtml(book.desc || '暂无简介')}</div>
+        </div>
+      </div>
+    `
+  })
+
+  document.getElementById('results').innerHTML = html
+  updateBatchBar()
+}
+
+function updatePagination() {
+  const el = document.getElementById('pagination')
+  if (state.totalPages <= 1) { el.style.display = 'none'; return }
+  el.style.display = 'flex'
+  document.getElementById('pageInfo').textContent = `第 ${state.page} / ${state.totalPages} 页`
+  document.getElementById('prevBtn').disabled = state.page <= 1
+  document.getElementById('nextBtn').disabled = state.page >= state.totalPages
+}
+
+function updateBatchBar() {
+  const count = state.selected.size
+  document.getElementById('selectedCount').textContent = count
+  document.getElementById('batchBar').style.display = count > 0 ? 'flex' : 'none'
+}
+
+// ========== 选择 ==========
+function toggleSelect(id, checked) {
+  if (checked) state.selected.add(id)
+  else state.selected.delete(id)
+  updateBatchBar()
+  // 更新 checkbox 状态
+  document.querySelectorAll(`.book .check input`).forEach(cb => {
+    if (cb._id === id) cb.checked = checked
+  })
+}
+
+// ========== 下载 ==========
+async function startDownload() {
+  if (state.isDownloading || state.selected.size === 0) return
+  state.isDownloading = true
+
+  const ids = [...state.selected]
+  const books = ids.map(id => state.allBooks.find(b => b.id === id)).filter(Boolean)
+  
+  document.getElementById('downloadBtn').disabled = true
+  document.getElementById('downloadBtn').textContent = '下载中...'
+  document.getElementById('selected').clear()
+
+  for (const book of books) {
+    await downloadBook(book)
+  }
+
+  document.getElementById('downloadBtn').disabled = false
+  document.getElementById('downloadBtn').textContent = '⬇ 开始下载'
+  state.selected = new Set()
+  updateBatchBar()
+  state.isDownloading = false
+}
+
+async function downloadBook(book) {
+  return new Promise((resolve) => {
+    const container = document.getElementById('downloads')
+    const itemDiv = document.createElement('div')
+    itemDiv.className = 'download-item'
+    itemDiv.innerHTML = `
+      <div class="title">📖 ${escapeHtml(book.title)}</div>
+      <div class="progress-bar"><div class="fill" id="prog-${book.id}"></div></div>
+      <div class="log" id="log-${book.id}"></div>
+    `
+    container.appendChild(itemDiv)
+
+    const logEl = document.getElementById(`log-${book.id}`)
+    const progEl = document.getElementById(`prog-${book.id}`)
+
+    function addLog(msg, cls = '') {
+      const line = document.createElement('div')
+      line.className = 'line' + (cls ? ' ' + cls : '')
+      line.textContent = msg
+      logEl.appendChild(line)
+      logEl.scrollTop = logEl.scrollHeight
+    }
+
+    const evtSource = new EventSource(`/api/download`)
+    // 改用 fetch POST
+    const reqData = Object.assign({}, book, { merge: document.getElementById('mergeMode').checked })
+    fetch('/api/download', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(reqData),
+    }).then(async (resp) => {
+      const reader = resp.body.getReader()
+      const decoder = new TextDecoder()
+      let buffer = ''
+
+      while (true) {
+        const { done, value } = await reader.read()
+        if (done) break
+        
+        buffer += decoder.decode(value, { stream: true })
+        const lines = buffer.split('\n')
+        buffer = lines.pop() || ''
+
+        for (const line of lines) {
+          if (!line.startsWith('data: ')) continue
+          try {
+            const data = JSON.parse(line.slice(6))
+            
+            if (data.type === 'status') {
+              addLog(data.msg)
+            } else if (data.type === 'progress') {
+              const pct = (data.success / data.total * 100) 
+              progEl.style.width = pct + '%'
+            } else if (data.type === 'warn') {
+              addLog(data.msg, 'err')
+            } else if (data.type === 'error') {
+              addLog(data.msg, 'err')
+            } else if (data.type === 'done') {
+              progEl.style.width = '100%'
+              addLog(`✅ ${data.success}/${data.total} 章下载完成 → ${data.dir}`, 'ok')
+              const badge = document.createElement('div')
+              badge.className = 'done-badge'
+              badge.textContent = `✅ ${data.success}/${data.total} 章完成`
+              itemDiv.appendChild(badge)
+
+              // 显示路径和操作按钮
+              const pathBox = document.createElement('div')
+              pathBox.style.cssText = 'margin-top: 12px; padding: 10px; background: #f5f5f5; border-radius: 6px; font-size: 13px;'
+              pathBox.innerHTML = `
+                <div style="color:#666; word-break: break-all; margin-bottom: 8px;">📁 ${escapeHtml(data.dir)}</div>
+                <div style="display: flex; gap: 8px;">
+                  <button onclick="navigator.clipboard.writeText('${data.dir.replace(/'/g, "\\'")}').then(()=>this.textContent='✅ 已复制')" style="flex:1; padding: 8px 12px; border: 1px solid #ddd; border-radius: 6px; background: #fff; cursor: pointer; font-size: 13px;">📋 复制路径</button>
+                  <button onclick="openFolder('${data.dir.replace(/'/g, "\\'")}')" style="flex:1; padding: 8px 12px; background: #667eea; color: #fff; border: none; border-radius: 6px; cursor: pointer; font-size: 13px;">📂 打开文件夹</button>
+                </div>
+              `
+              itemDiv.appendChild(pathBox)
+
+              // 更新 checkbox
+              document.querySelectorAll(`.book .check input`).forEach(cb => {
+                if (cb._id == book.id) cb.checked = false
+              })
+              
+              resolve()
+            }
+          } catch (e) {}
+        }
+      }
+    })
+  })
+}
+
+function escapeHtml(text) {
+  const div = document.createElement('div')
+  div.textContent = text
+  return div.innerHTML
+}
+
+async function openFolder(path) {
+  try {
+    const resp = await fetch('/api/open-folder', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ path: path })
+    })
+    const data = await resp.json()
+    if (!data.ok) {
+      alert('打开失败，请手动打开：' + path)
+    }
+  } catch (e) {
+    alert('打开失败，请手动打开：' + path)
+  }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,781 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>酷狗音乐搜索 - 在线播放与下载</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    min-height: 100vh;
+    padding: 20px;
+  }
+  .container {
+    max-width: 1200px;
+    margin: 0 auto;
+  }
+  .header {
+    text-align: center;
+    color: #fff;
+    padding: 30px 0 40px;
+  }
+  .header h1 {
+    font-size: 36px;
+    font-weight: 700;
+    margin-bottom: 10px;
+    text-shadow: 0 2px 10px rgba(0,0,0,0.2);
+  }
+  .header p {
+    font-size: 15px;
+    opacity: 0.9;
+  }
+  .search-box {
+    background: #fff;
+    border-radius: 16px;
+    padding: 20px;
+    box-shadow: 0 10px 40px rgba(0,0,0,0.15);
+    margin-bottom: 24px;
+    display: flex;
+    gap: 12px;
+  }
+  .search-input {
+    flex: 1;
+    padding: 14px 20px;
+    border: 2px solid #e5e7eb;
+    border-radius: 12px;
+    font-size: 16px;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+  .search-input:focus {
+    border-color: #667eea;
+  }
+  .search-btn {
+    padding: 14px 32px;
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: #fff;
+    border: none;
+    border-radius: 12px;
+    font-size: 16px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: transform 0.15s, box-shadow 0.15s;
+  }
+  .search-btn:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 6px 20px rgba(102, 126, 234, 0.4);
+  }
+  .search-btn:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+    transform: none;
+  }
+  .results {
+    background: #fff;
+    border-radius: 16px;
+    padding: 24px;
+    box-shadow: 0 10px 40px rgba(0,0,0,0.15);
+    min-height: 300px;
+  }
+  .results-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 16px;
+    padding-bottom: 12px;
+    border-bottom: 1px solid #e5e7eb;
+  }
+  .results-header h2 {
+    font-size: 18px;
+    color: #374151;
+  }
+  .results-count {
+    font-size: 14px;
+    color: #6b7280;
+  }
+  .song-list {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .song-item {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    padding: 12px;
+    border-radius: 12px;
+    background: #f9fafb;
+    transition: background 0.15s;
+  }
+  .song-item:hover {
+    background: #f3f4f6;
+  }
+  .song-item.playing {
+    background: #eef2ff;
+    border: 2px solid #667eea;
+  }
+  .song-index {
+    width: 36px;
+    height: 36px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 700;
+    color: #6b7280;
+    font-size: 14px;
+  }
+  .song-cover {
+    width: 64px;
+    height: 64px;
+    border-radius: 10px;
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    overflow: hidden;
+    flex-shrink: 0;
+    position: relative;
+  }
+  .song-cover img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  .play-icon {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    color: #fff;
+    font-size: 24px;
+    display: none;
+    text-shadow: 0 2px 6px rgba(0,0,0,0.4);
+  }
+  .song-item:hover .play-icon {
+    display: block;
+  }
+  .song-info {
+    flex: 1;
+    min-width: 0;
+  }
+  .song-name {
+    font-size: 16px;
+    font-weight: 600;
+    color: #111827;
+    margin-bottom: 4px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .song-meta {
+    font-size: 13px;
+    color: #6b7280;
+  }
+  .song-meta span {
+    margin-right: 12px;
+  }
+  .song-duration {
+    font-size: 13px;
+    color: #6b7280;
+    font-variant-numeric: tabular-nums;
+  }
+  .song-actions {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+  }
+  .badge {
+    padding: 4px 8px;
+    border-radius: 6px;
+    font-size: 11px;
+    font-weight: 600;
+  }
+  .badge-free {
+    background: #d1fae5;
+    color: #059669;
+  }
+  .badge-paid {
+    background: #fee2e2;
+    color: #dc2626;
+  }
+  .btn-small {
+    padding: 8px 16px;
+    font-size: 13px;
+    border-radius: 8px;
+    border: none;
+    cursor: pointer;
+    font-weight: 500;
+    white-space: nowrap;
+    transition: all 0.15s;
+  }
+  .btn-play {
+    background: #667eea;
+    color: #fff;
+  }
+  .btn-play:hover {
+    background: #5a67d8;
+  }
+  .btn-copy {
+    background: #e5e7eb;
+    color: #374151;
+  }
+  .btn-copy:hover {
+    background: #d1d5db;
+  }
+  .btn-download {
+    background: #10b981;
+    color: #fff;
+  }
+  .btn-download:hover {
+    background: #059669;
+  }
+  .btn-stop {
+    background: #ef4444;
+    color: #fff;
+  }
+  .loading {
+    text-align: center;
+    padding: 60px 20px;
+    color: #6b7280;
+  }
+  .spinner {
+    display: inline-block;
+    width: 32px;
+    height: 32px;
+    border: 3px solid #e5e7eb;
+    border-top-color: #667eea;
+    border-radius: 50%;
+    animation: spin 0.8s linear infinite;
+    margin-bottom: 12px;
+  }
+  @keyframes spin {
+    to { transform: rotate(360deg); }
+  }
+  .empty {
+    text-align: center;
+    padding: 60px 20px;
+    color: #9ca3af;
+  }
+  .empty-icon {
+    font-size: 48px;
+    margin-bottom: 12px;
+    opacity: 0.5;
+  }
+  .pagination {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 12px;
+    margin-top: 24px;
+    padding-top: 16px;
+    border-top: 1px solid #e5e7eb;
+  }
+  .page-btn {
+    padding: 8px 16px;
+    background: #fff;
+    border: 1px solid #e5e7eb;
+    border-radius: 8px;
+    cursor: pointer;
+    font-size: 14px;
+    color: #374151;
+    transition: all 0.15s;
+  }
+  .page-btn:hover:not(:disabled) {
+    background: #f3f4f6;
+    border-color: #d1d5db;
+  }
+  .page-btn:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+  }
+  .page-info {
+    font-size: 14px;
+    color: #6b7280;
+  }
+  .toast {
+    position: fixed;
+    top: 24px;
+    right: 24px;
+    padding: 12px 20px;
+    background: #111827;
+    color: #fff;
+    border-radius: 8px;
+    font-size: 14px;
+    z-index: 1000;
+    opacity: 0;
+    transform: translateX(20px);
+    transition: all 0.3s;
+    pointer-events: none;
+    box-shadow: 0 10px 40px rgba(0,0,0,0.3);
+  }
+  .toast.show {
+    opacity: 1;
+    transform: translateX(0);
+  }
+  .toast.success { background: #10b981; }
+  .toast.error { background: #ef4444; }
+  .url-display {
+    margin-top: 8px;
+    padding: 8px 12px;
+    background: #f3f4f6;
+    border-radius: 6px;
+    font-size: 11px;
+    color: #6b7280;
+    word-break: break-all;
+    font-family: monospace;
+    max-width: 300px;
+  }
+</style>
+</head>
+<body>
+<div class="container">
+  <div class="header">
+    <h1>🎵 酷狗音乐搜索</h1>
+    <p>搜索音乐，获取播放与下载链接</p>
+  </div>
+
+  <div class="search-box">
+    <input id="searchInput" class="search-input" type="text" placeholder="输入歌曲名、歌手名..." />
+    <button id="searchBtn" class="search-btn">搜索</button>
+  </div>
+
+  <div class="results" id="results">
+    <div class="empty">
+      <div class="empty-icon">🎶</div>
+      <div>输入关键词，开始搜索音乐</div>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+let currentPage = 1;
+let currentKeyword = '';
+let currentPlayingIndex = -1;
+let currentPlayingUrl = '';
+
+const input = document.getElementById('searchInput');
+const btn = document.getElementById('searchBtn');
+const resultsEl = document.getElementById('results');
+const toastEl = document.getElementById('toast');
+
+function showToast(msg, type = '') {
+  toastEl.textContent = msg;
+  toastEl.className = 'toast show ' + type;
+  setTimeout(() => { toastEl.className = 'toast'; }, 2000);
+}
+
+function formatDuration(seconds) {
+  if (!seconds) return '--:--';
+  const m = Math.floor(seconds / 60);
+  const s = seconds % 60;
+  return String(m).padStart(2, '0') + ':' + String(s).padStart(2, '0');
+}
+
+function formatSize(bytes) {
+  if (!bytes) return '';
+  if (bytes < 1024) return bytes + ' B';
+  if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + ' KB';
+  return (bytes / 1024 / 1024).toFixed(2) + ' MB';
+}
+
+function escapeHtml(s) {
+  const div = document.createElement('div');
+  div.textContent = s || '';
+  return div.innerHTML;
+}
+
+async function search(keyword, page = 1) {
+  if (!keyword.trim()) return;
+  currentKeyword = keyword;
+  currentPage = page;
+  btn.disabled = true;
+  btn.textContent = '搜索中...';
+
+  resultsEl.innerHTML = '<div class="loading"><div class="spinner"></div><div>正在搜索...</div></div>';
+
+  try {
+    const res = await fetch('/api/search?q=' + encodeURIComponent(keyword) + '&page=' + page + '&pagesize=20');
+    const data = await res.json();
+    if (!data.success) throw new Error(data.error || '搜索失败');
+    renderResults(data);
+  } catch (e) {
+    resultsEl.innerHTML = '<div class="empty"><div class="empty-icon">⚠️</div><div>搜索失败: ' + escapeHtml(e.message) + '</div></div>';
+  } finally {
+    btn.disabled = false;
+    btn.textContent = '搜索';
+  }
+}
+
+function renderResults(data) {
+  if (!data.songs || data.songs.length === 0) {
+    resultsEl.innerHTML = '<div class="empty"><div class="empty-icon">🔍</div><div>未找到相关歌曲，试试其他关键词</div></div>';
+    return;
+  }
+
+  let html = `
+    <div class="results-header">
+      <h2>搜索结果</h2>
+      <div class="results-count">共 ${data.total} 首 · 当前第 ${data.page} 页</div>
+    </div>
+    <div class="song-list">
+  `;
+
+  data.songs.forEach((song, idx) => {
+    const index = (data.page - 1) * 20 + idx + 1;
+    const isFree = song.payType === 0;
+    html += `
+      <div class="song-item" data-index="${idx}" data-hash="${escapeHtml(song.hash)}">
+        <div class="song-index">${index}</div>
+        <div class="song-cover">
+          ${song.image ? '<img src="' + song.image + '" onerror="this.style.display=' + "''" + '" />' : ''}
+          <div class="play-icon">▶</div>
+        </div>
+        <div class="song-info">
+          <div class="song-name">${escapeHtml(song.name)}</div>
+          <div class="song-meta">
+            <span>🎤 ${escapeHtml(song.singer)}</span>
+            <span>💿 ${escapeHtml(song.album)}</span>
+            ${song.fileSize ? '<span>📦 ' + formatSize(song.fileSize) + '</span>' : ''}
+          </div>
+          <div class="song-url-wrap" id="url-${idx}" style="display:none; margin-top:8px;"></div>
+        </div>
+        <div class="song-duration">${formatDuration(song.duration)}</div>
+        <div class="song-actions">
+          ${isFree ? '<span class="badge badge-free">免费</span>' : '<span class="badge badge-paid">付费</span>'}
+          <button class="btn-small btn-play" data-action="play" data-index="${idx}" data-hash="${escapeHtml(song.hash)}">
+            播放
+          </button>
+          <button class="btn-small btn-download" data-action="download" data-index="${idx}" data-hash="${escapeHtml(song.hash)}">
+            下载
+          </button>
+        </div>
+      </div>
+    `;
+  });
+
+  html += '</div>';
+
+  // 分页
+  const totalPages = Math.ceil(data.total / 20);
+  html += `
+    <div class="pagination">
+      <button class="page-btn" onclick="search(currentKeyword, ${currentPage - 1})" ${currentPage <= 1 ? 'disabled' : ''}>上一页</button>
+      <div class="page-info">第 ${currentPage} / ${Math.min(totalPages, 100)} 页</div>
+      <button class="page-btn" onclick="search(currentKeyword, ${currentPage + 1})" ${currentPage >= totalPages || currentPage >= 100 ? 'disabled' : ''}>下一页</button>
+    </div>
+  `;
+
+  resultsEl.innerHTML = html;
+
+  // 保存当前搜索结果供后续使用
+  window.currentSongs = data.songs;
+  
+  // 绑定事件
+  resultsEl.querySelectorAll('[data-action]').forEach(el => {
+    el.addEventListener('click', (e) => {
+      const action = el.dataset.action;
+      const hash = el.dataset.hash;
+      const idx = parseInt(el.dataset.index);
+      if (action === 'play') playSong(hash, idx);
+      else if (action === 'download') downloadSong(hash, idx);
+    });
+  });
+}
+
+async function getPlayUrl(hash, hqHash, sqHash) {
+  try {
+    let url = '/api/play?hash=' + hash;
+    if (hqHash) url += '&hq_hash=' + hqHash;
+    if (sqHash) url += '&sq_hash=' + sqHash;
+    
+    const res = await fetch(url);
+    const data = await res.json();
+    if (data.success && data.urls && Object.keys(data.urls).length > 0) {
+      // 优先返回高品质，其次标准
+      return data.urls.hq || data.urls.sq || data.urls.standard || null;
+    }
+    return null;
+  } catch {
+    return null;
+  }
+}
+
+async function getPlayUrlWithAlternatives(hash, hqHash, sqHash, keyword) {
+  try {
+    let url = '/api/play_with_alternatives?hash=' + hash;
+    if (hqHash) url += '&hq_hash=' + hqHash;
+    if (sqHash) url += '&sq_hash=' + sqHash;
+    if (keyword) url += '&keyword=' + encodeURIComponent(keyword);
+    
+    const res = await fetch(url);
+    const data = await res.json();
+    return data;
+  } catch {
+    return { success: false, urls: {}, alternatives: [] };
+  }
+}
+
+let audio = null;
+
+async function playSong(hash, idx) {
+  const songItem = resultsEl.querySelector(`.song-item[data-index="${idx}"]`);
+  const playBtn = songItem.querySelector('.btn-play');
+  const song = window.currentSongs[idx];
+  const hqHash = song ? song.hqHash : '';
+  const sqHash = song ? song.sqHash : '';
+  const keyword = song ? (song.name + ' ' + song.singer) : '';
+
+  // 如果当前正在播放这首歌，停止
+  if (currentPlayingIndex === idx && audio && !audio.paused) {
+    audio.pause();
+    audio = null;
+    currentPlayingIndex = -1;
+    currentPlayingUrl = '';
+    playBtn.textContent = '播放';
+    playBtn.className = 'btn-small btn-play';
+    songItem.classList.remove('playing');
+    return;
+  }
+
+  // 停止之前的播放
+  if (audio) {
+    audio.pause();
+    audio = null;
+  }
+  // 清除其他高亮
+  resultsEl.querySelectorAll('.song-item').forEach(el => {
+    el.classList.remove('playing');
+    const pb = el.querySelector('.btn-play');
+    if (pb) pb.textContent = '播放';
+  });
+
+  playBtn.textContent = '加载中...';
+  playBtn.disabled = true;
+
+  // 尝试获取播放链接
+  const urlData = await getPlayUrlWithAlternatives(hash, hqHash, sqHash, keyword);
+  
+  let playUrl = null;
+  if (urlData.urls && Object.keys(urlData.urls).length > 0) {
+    playUrl = urlData.urls.hq?.url || urlData.urls.sq?.url || urlData.urls.standard?.url || null;
+  }
+
+  if (!playUrl) {
+    // 显示免费替代版本
+    const wrap = document.getElementById('url-' + idx);
+    if (wrap && urlData.alternatives && urlData.alternatives.length > 0) {
+      let altHtml = `
+        <div style="font-size:12px; color:#dc2626; margin-bottom:8px;">
+          ⚠️ 该歌曲为付费歌曲，以下为免费替代版本：
+        </div>
+        <div style="display:flex; flex-direction:column; gap:6px;">
+      `;
+      urlData.alternatives.forEach((alt, i) => {
+        altHtml += `
+          <div style="display:flex; align-items:center; gap:8px; padding:6px; background:#f9fafb; border-radius:6px;">
+            <span style="flex:1; font-size:12px;">
+              <strong>${escapeHtml(alt.name)}</strong> - ${escapeHtml(alt.singer)}
+            </span>
+            <button class="btn-small btn-play" onclick="playAlternative('${alt.hash}', '${alt.hqHash || ''}', '${alt.sqHash || ''}', this)">播放</button>
+          </div>
+        `;
+      });
+      altHtml += '</div>';
+      wrap.innerHTML = altHtml;
+      wrap.style.display = 'block';
+    } else {
+      showToast('⚠️ 该歌曲暂无播放权限（付费歌曲）', 'error');
+    }
+    playBtn.textContent = '播放';
+    playBtn.disabled = false;
+    return;
+  }
+
+  // 创建音频
+  audio = new Audio(playUrl);
+  audio.addEventListener('canplay', () => {
+    audio.play().catch(err => {
+      showToast('⚠️ 浏览器阻止了自动播放，请手动点击', 'error');
+    });
+  });
+  audio.addEventListener('play', () => {
+    playBtn.textContent = '⏸ 停止';
+    playBtn.className = 'btn-small btn-stop';
+    songItem.classList.add('playing');
+    currentPlayingIndex = idx;
+    currentPlayingUrl = playUrl;
+  });
+  audio.addEventListener('ended', () => {
+    playBtn.textContent = '播放';
+    playBtn.className = 'btn-small btn-play';
+    songItem.classList.remove('playing');
+    currentPlayingIndex = -1;
+  });
+  audio.addEventListener('error', () => {
+    showToast('⚠️ 播放失败，请尝试下载', 'error');
+    playBtn.textContent = '播放';
+    playBtn.disabled = false;
+  });
+  audio.addEventListener('loadeddata', () => {
+    playBtn.disabled = false;
+  });
+
+  audio.load();
+}
+
+async function playAlternative(hash, hqHash, sqHash, btn) {
+  const url = await getPlayUrl(hash, hqHash, sqHash);
+  if (!url) {
+    showToast('⚠️ 获取播放链接失败', 'error');
+    return;
+  }
+  
+  // 停止当前播放
+  if (audio) {
+    audio.pause();
+    audio = null;
+  }
+  
+  audio = new Audio(url);
+  audio.addEventListener('canplay', () => {
+    audio.play().catch(err => {
+      showToast('⚠️ 浏览器阻止了自动播放', 'error');
+    });
+  });
+  audio.addEventListener('play', () => {
+    btn.textContent = '⏸ 播放中';
+    btn.className = 'btn-small btn-stop';
+  });
+  audio.addEventListener('ended', () => {
+    btn.textContent = '播放';
+    btn.className = 'btn-small btn-play';
+  });
+  audio.load();
+}
+
+async function downloadSong(hash, idx) {
+  const song = window.currentSongs[idx];
+  const hqHash = song ? song.hqHash : '';
+  const sqHash = song ? song.sqHash : '';
+  const keyword = song ? (song.name + ' ' + song.singer) : '';
+  
+  const urlData = await getPlayUrlWithAlternatives(hash, hqHash, sqHash, keyword);
+  
+  let downloadUrl = null;
+  let qualityLabel = '';
+  if (urlData.urls && Object.keys(urlData.urls).length > 0) {
+    // 优先选择无损 > 高品质 > 标准
+    if (urlData.urls.sq) {
+      downloadUrl = urlData.urls.sq.url;
+      qualityLabel = '无损音质';
+    } else if (urlData.urls.hq) {
+      downloadUrl = urlData.urls.hq.url;
+      qualityLabel = '高品质';
+    } else if (urlData.urls.standard) {
+      downloadUrl = urlData.urls.standard.url;
+      qualityLabel = '标准音质';
+    }
+  }
+
+  // 显示URL或替代版本
+  const wrap = document.getElementById('url-' + idx);
+  if (wrap) {
+    if (downloadUrl) {
+      wrap.innerHTML = `
+        <div style="font-size:12px; color:#059669; margin-bottom:4px;">
+          ✅ 已获取 ${qualityLabel} 下载链接:
+        </div>
+        <div class="url-display">${escapeHtml(downloadUrl)}</div>
+        <div style="margin-top:6px; display:flex; gap:6px;">
+          <button class="btn-small btn-download" onclick="window.open('${downloadUrl}', '_blank')">在新窗口打开</button>
+          <button class="btn-small btn-copy" onclick="copyText('${downloadUrl}', this)">复制链接</button>
+        </div>
+      `;
+      wrap.style.display = 'block';
+      showToast('✨ 已获取下载链接');
+      
+      // 尝试下载
+      try {
+        const a = document.createElement('a');
+        a.href = downloadUrl;
+        a.download = '';
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+      } catch (e) {}
+    } else if (urlData.alternatives && urlData.alternatives.length > 0) {
+      let altHtml = `
+        <div style="font-size:12px; color:#dc2626; margin-bottom:8px;">
+          ⚠️ 该歌曲为付费歌曲，以下为免费替代版本：
+        </div>
+        <div style="display:flex; flex-direction:column; gap:6px;">
+      `;
+      urlData.alternatives.forEach((alt, i) => {
+        altHtml += `
+          <div style="display:flex; align-items:center; gap:8px; padding:6px; background:#f9fafb; border-radius:6px;">
+            <span style="flex:1; font-size:12px;">
+              <strong>${escapeHtml(alt.name)}</strong> - ${escapeHtml(alt.singer)}
+            </span>
+            <button class="btn-small btn-download" onclick="downloadAlternative('${alt.hash}', '${alt.hqHash || ''}', '${alt.sqHash || ''}', this)">下载</button>
+          </div>
+        `;
+      });
+      altHtml += '</div>';
+      wrap.innerHTML = altHtml;
+      wrap.style.display = 'block';
+    } else {
+      wrap.innerHTML = `
+        <div style="font-size:12px; color:#dc2626;">
+          ⚠️ 该歌曲为付费歌曲，暂无下载权限
+        </div>
+      `;
+      wrap.style.display = 'block';
+    }
+  }
+}
+
+async function downloadAlternative(hash, hqHash, sqHash, btn) {
+  const urlData = await getPlayUrl(hash, hqHash, sqHash);
+  if (!urlData || !urlData.url) {
+    showToast('⚠️ 获取下载链接失败', 'error');
+    return;
+  }
+  
+  const downloadUrl = urlData.url;
+  showToast('✨ 已获取下载链接');
+  
+  // 复制到剪贴板
+  navigator.clipboard.writeText(downloadUrl).then(() => {
+    btn.textContent = '✅ 已复制';
+    setTimeout(() => { btn.textContent = '下载'; }, 1500);
+  }).catch(() => {
+    window.open(downloadUrl, '_blank');
+  });
+}
+
+function copyText(text, btn) {
+  navigator.clipboard.writeText(text).then(() => {
+    const old = btn.textContent;
+    btn.textContent = '✅ 已复制';
+    setTimeout(() => { btn.textContent = old; }, 1500);
+    showToast('已复制到剪贴板', 'success');
+  }).catch(() => {
+    showToast('复制失败', 'error');
+  });
+}
+
+// 事件绑定
+btn.addEventListener('click', () => search(input.value, 1));
+input.addEventListener('keydown', (e) => {
+  if (e.key === 'Enter') search(input.value, 1);
+});
+
+// 默认搜索示例
+setTimeout(() => {
+  input.value = '夜曲';
+  search('夜曲', 1);
+}, 300);
+</script>
+</body>
+</html>

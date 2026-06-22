@@ -1,0 +1,369 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>爱丽丝书屋</title>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body { font-family: -apple-system, 'Microsoft YaHei', sans-serif; background: #f5f5f5; color: #333; }
+.header { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: #fff; padding: 16px; text-align: center; }
+.header h1 { font-size: 20px; }
+.header p { opacity: .85; font-size: 12px; margin-top: 4px; }
+.search-box { background: #fff; border-radius: 10px; padding: 12px; margin: 10px; box-shadow: 0 1px 4px rgba(0,0,0,.08); display: flex; gap: 8px; }
+.search-box input { flex: 1; padding: 10px 12px; border: 2px solid #e0e0e0; border-radius: 6px; font-size: 16px; outline: none; }
+.search-box input:focus { border-color: #667eea; }
+.search-box button { padding: 10px 20px; background: #667eea; color: #fff; border: none; border-radius: 6px; font-size: 15px; cursor: pointer; white-space: nowrap; }
+.search-box button:disabled { background: #ccc; }
+#results { padding: 0 10px; }
+#results .loading { text-align: center; padding: 30px; color: #999; }
+.spinner { display: inline-block; width: 24px; height: 24px; border: 3px solid #e0e0e0; border-top-color: #667eea; border-radius: 50%; animation: spin .8s linear infinite; margin-bottom: 10px; }
+@keyframes spin { to { transform: rotate(360deg); } }
+.stats { font-size: 13px; color: #666; padding: 0 10px 8px; }
+.pagination { display: flex; justify-content: center; gap: 8px; padding: 10px; align-items: center; }
+.pagination button { padding: 6px 16px; border: 1px solid #ddd; border-radius: 6px; background: #fff; cursor: pointer; font-size: 14px; }
+.pagination button:disabled { opacity: .4; }
+.pagination span { font-size: 13px; color: #666; }
+.book-card { background: #fff; border-radius: 10px; padding: 14px; margin-bottom: 8px; box-shadow: 0 1px 3px rgba(0,0,0,.06); display: flex; gap: 10px; align-items: flex-start; }
+.book-card .check { margin-top: 2px; }
+.book-card .check input { width: 20px; height: 20px; }
+.book-card .info { flex: 1; min-width: 0; }
+.book-card .info .title { font-size: 15px; font-weight: 600; color: #333; }
+.book-card .info .meta { font-size: 12px; color: #888; margin-top: 4px; }
+.book-card .info .tags { margin-top: 4px; }
+.book-card .info .tags span { display: inline-block; background: #f0f0f5; color: #667eea; font-size: 11px; padding: 2px 6px; border-radius: 3px; margin-right: 3px; }
+.book-card .info .desc { font-size: 12px; color: #666; margin-top: 4px; line-height: 1.4; }
+.batch-bar { position: fixed; bottom: 0; left: 0; right: 0; background: #fff; box-shadow: 0 -2px 10px rgba(0,0,0,.1); padding: 10px 16px; display: flex; justify-content: space-between; align-items: center; z-index: 100; }
+.batch-bar .count { font-size: 14px; }
+.batch-bar button { padding: 8px 24px; background: linear-gradient(135deg, #667eea, #764ba2); color: #fff; border: none; border-radius: 6px; font-size: 15px; cursor: pointer; }
+.batch-bar button:disabled { opacity: .4; }
+.download-section { padding: 0 10px 80px; }
+.dl-item { background: #fff; border-radius: 10px; padding: 14px; margin-bottom: 8px; box-shadow: 0 1px 3px rgba(0,0,0,.06); }
+.dl-item .title { font-weight: 600; margin-bottom: 6px; font-size: 14px; }
+.dl-item .bar { height: 6px; background: #e8e8e8; border-radius: 3px; overflow: hidden; margin-bottom: 6px; }
+.dl-item .bar .fill { height: 100%; background: linear-gradient(90deg, #667eea, #764ba2); border-radius: 3px; transition: width .3s; width: 0%; }
+.dl-item .log { font-size: 12px; color: #666; max-height: 100px; overflow-y: auto; }
+.dl-item .log .ok { color: #52c41a; }
+.dl-item .log .err { color: #ff4d4f; }
+.dl-item .done { display: inline-block; background: #52c41a; color: #fff; padding: 3px 10px; border-radius: 4px; font-size: 12px; margin-top: 4px; }
+.empty { text-align: center; padding: 40px 20px; color: #bbb; }
+.empty .icon { font-size: 40px; margin-bottom: 10px; }
+.hidden { display: none !important; }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <h1>📚 爱丽丝书屋</h1>
+  <p>搜索 / 勾选 / 下载</p>
+</div>
+
+<div class="search-box">
+  <input id="keyword" type="text" placeholder="输入关键词搜索..." onkeydown="if(event.key==='Enter') doSearch(1)">
+  <button id="searchBtn" onclick="doSearch(1)">🔍 搜索</button>
+</div>
+
+<div style="background:#fff;border-radius:10px;padding:10px 16px;margin:0 10px 10px;box-shadow:0 1px 4px rgba(0,0,0,.08);">
+  <label style="font-size:14px;font-weight:600;display:flex;align-items:center;gap:6px;cursor:pointer;">
+    <input type="checkbox" id="mergeMode" checked style="width:18px;height:18px;">
+    合并下载（整本一个文件）
+  </label>
+  <div style="font-size:11px;color:#999;margin-top:4px;">勾选后每本书合并为一个 txt，手机阅读器可直接打开</div>
+</div>
+
+<div id="stats" class="stats hidden"></div>
+
+<div class="pagination hidden" id="pagBar">
+  <button id="prevBtn" onclick="goPage(-1)">◀</button>
+  <span id="pageInfo"></span>
+  <button id="nextBtn" onclick="goPage(1)">▶</button>
+</div>
+
+<div id="results"></div>
+
+<div class="batch-bar hidden" id="batchBar">
+  <div class="count">已选 <b id="selCount">0</b> 本</div>
+  <button id="dlBtn" onclick="startDownload()">⬇ 下载</button>
+</div>
+
+<div id="downloads" class="download-section"></div>
+
+<script>
+// ========== 状态 ==========
+let state = {
+  keyword: '',
+  page: 1,
+  total: 0,
+  totalPages: 1,
+  allBooks: [],
+  loadedPages: 0,
+  selected: new Set(),
+  downloading: false
+}
+
+// ========== 搜索 ==========
+async function doSearch(page) {
+  const kw = document.getElementById('keyword').value.trim()
+  if (!kw) return
+  state.keyword = kw
+  state.page = page || 1
+  state.selected = new Set()
+  state.loadedPages = 0
+  document.getElementById('downloads').innerHTML = ''
+
+  document.getElementById('searchBtn').disabled = true
+  document.getElementById('results').innerHTML = '<div class="loading"><div class="spinner"></div><br>搜索中...</div>'
+
+  // 通过 AndroidBridge 调 Kotlin
+  const json = AndroidBridge.search(kw, 1)
+  const data = JSON.parse(json)
+
+  document.getElementById('searchBtn').disabled = false
+
+  if (!data.books || data.books.length === 0) {
+    document.getElementById('results').innerHTML = '<div class="empty"><div class="icon">📭</div><p>没找到相关内容</p></div>'
+    document.getElementById('stats').classList.add('hidden')
+    document.getElementById('pagBar').classList.add('hidden')
+    document.getElementById('batchBar').classList.add('hidden')
+    return
+  }
+
+  state.allBooks = data.books
+  state.total = data.total
+  state.totalPages = data.total_pages
+  state.loadedPages = 1
+
+  renderBooks()
+  updateUI()
+}
+
+// ========== 翻页 ==========
+async function goPage(delta) {
+  const np = state.page + delta
+  if (np < 1 || np > state.totalPages) return
+  state.page = np
+
+  // 加载缺失页
+  if (state.page > state.loadedPages) {
+    document.getElementById('results').innerHTML = '<div class="loading"><div class="spinner"></div><br>加载中...</div>'
+    for (let p = state.loadedPages + 1; p <= state.page; p++) {
+      const json = AndroidBridge.search(state.keyword, p)
+      const data = JSON.parse(json)
+      if (data.books) {
+        state.allBooks = state.allBooks.concat(data.books)
+        state.loadedPages = p
+      }
+    }
+  }
+
+  renderBooks()
+  updateUI()
+}
+
+// ========== 渲染 ==========
+function renderBooks() {
+  const start = (state.page - 1) * 10
+  const end = Math.min(start + 10, state.allBooks.length)
+  const books = state.allBooks.slice(start, end)
+
+  let html = ''
+  for (let i = 0; i < books.length; i++) {
+    const b = books[i]
+    const idx = start + i + 1
+    const checked = state.selected.has(b.id) ? 'checked' : ''
+    const tags = (b.tags || []).map(t => `<span>${t}</span>`).join(' ')
+    const statusIcon = (b.status || '').includes('连载') ? '🟢' : '✅'
+
+    html += `
+      <div class="book-card">
+        <div class="check">
+          <input type="checkbox" ${checked} onchange="toggleSel('${b.id}', this.checked)">
+        </div>
+        <div class="info">
+          <div class="title" onclick="toggleSel('${b.id}', !document.querySelector('.book-card .check input[data-id=\\\\'${b.id}\\\\']')?.checked)">[${idx}] ${esc(b.title)}</div>
+          <div class="meta">${statusIcon} ${b.words || '?'}字 | ${esc(b.author || '未知')} | ${b.status || ''}</div>
+          <div class="tags">${tags}</div>
+          <div class="desc">${esc(b.desc || '暂无简介')}</div>
+        </div>
+      </div>
+    `
+  }
+  document.getElementById('results').innerHTML = html
+}
+
+function updateUI() {
+  const pag = document.getElementById('pagBar')
+  if (state.totalPages > 1) {
+    pag.classList.remove('hidden')
+    document.getElementById('pageInfo').textContent = `${state.page}/${state.totalPages}`
+    document.getElementById('prevBtn').disabled = state.page <= 1
+    document.getElementById('nextBtn').disabled = state.page >= state.totalPages
+  } else {
+    pag.classList.add('hidden')
+  }
+
+  const stats = document.getElementById('stats')
+  stats.classList.remove('hidden')
+  stats.textContent = `共 ${state.total} 本`
+
+  updateBatchBar()
+}
+
+function updateBatchBar() {
+  const count = state.selected.size
+  document.getElementById('selCount').textContent = count
+  const bar = document.getElementById('batchBar')
+  if (count > 0 && !state.downloading) {
+    bar.classList.remove('hidden')
+  } else {
+    bar.classList.add('hidden')
+  }
+}
+
+function toggleSel(id, checked) {
+  if (checked) state.selected.add(id)
+  else state.selected.delete(id)
+  updateBatchBar()
+  document.querySelectorAll('.book-card .check input').forEach(cb => {
+    if (cb.dataset.id === id) cb.checked = checked
+  })
+}
+
+// ========== 下载 ==========
+async function startDownload() {
+  if (state.downloading || state.selected.size === 0) return
+  state.downloading = true
+  document.getElementById('dlBtn').disabled = true
+  document.getElementById('batchBar').classList.remove('hidden')
+
+  // 获取选中的书
+  const ids = [...state.selected]
+  const books = ids.map(id => state.allBooks.find(b => b.id === id)).filter(Boolean)
+
+  for (const book of books) {
+    await downloadBook(book)
+  }
+
+  state.selected = new Set()
+  state.downloading = false
+  document.getElementById('dlBtn').disabled = false
+  updateBatchBar()
+}
+
+async function downloadBook(book) {
+  return new Promise((resolve) => {
+    const container = document.getElementById('downloads')
+    const div = document.createElement('div')
+    div.className = 'dl-item'
+    div.id = 'dl-' + book.id
+    div.innerHTML = `
+      <div class="title">📖 ${esc(book.title)}</div>
+      <div class="bar"><div class="fill"></div></div>
+      <div class="log"></div>
+    `
+    container.appendChild(div)
+
+    const logEl = div.querySelector('.log')
+    const fillEl = div.querySelector('.fill')
+
+    function log(msg, cls = '') {
+      const line = document.createElement('div')
+      line.textContent = msg
+      if (cls) line.className = cls
+      logEl.appendChild(line)
+      logEl.scrollTop = logEl.scrollHeight
+    }
+
+    log('获取章节列表...')
+
+    // 获取章节列表
+    const chJson = AndroidBridge.getChapters(book.id)
+    const chData = JSON.parse(chJson)
+    const chapters = chData.chapters || []
+    const total = chapters.length
+
+    if (total === 0) {
+      log('❌ 没有章节', 'err')
+      return
+    }
+
+    log(`共 ${total} 章，开始下载...`)
+
+    // 创建目录
+    const dirName = book.id + '_' + book.title.replace(/[\\/*?:"<>|]/g, '').slice(0, 50)
+    const mergeMode = document.getElementById('mergeMode').checked
+
+    // 保存目录文件
+    let indexContent = `书名: ${book.title}\n作者: ${book.author}\nID: ${book.id}\n字数: ${book.words}\n章节数: ${total}\n\n`
+    chapters.forEach((ch, i) => {
+      indexContent += `${('000' + (i + 1)).slice(-4)}. ${ch.title}\n`
+    })
+    AndroidBridge.saveFile(dirName, '_index.txt', indexContent)
+
+    let success = 0
+    let errors = 0
+    let mergedContent = `书名: ${book.title}\n作者: ${book.author}\nID: ${book.id}\n字数: ${book.words}\n章节数: ${total}\n\n`
+
+    for (let i = 0; i < chapters.length; i++) {
+      const ch = chapters[i]
+      const num = i + 1
+      try {
+        const content = AndroidBridge.downloadChapter(ch.url)
+        if (content && content.length > 30) {
+          if (mergeMode) {
+            mergedContent += `\n\n${'='.repeat(50)}\n\n第 ${num} 章 ${ch.title}\n\n${content}\n`
+          } else {
+            const chTitle = ch.title.replace(/[\\/*?:"<>|]/g, '').slice(0, 80) || 'untitled'
+            const fileContent = `标题: ${ch.title}\n书名: ${book.title}\n${'='.repeat(60)}\n\n${content}`
+            AndroidBridge.saveFile(dirName, `${('0000' + num).slice(-4)}_${chTitle}.txt`, fileContent)
+          }
+          success++
+        } else {
+          errors++
+          log(`⚠️ [${num}/${total}] 内容为空`, 'err')
+        }
+      } catch (e) {
+        errors++
+        log(`⚠️ [${num}/${total}] 失败`, 'err')
+      }
+      fillEl.style.width = (success / total * 100) + '%'
+    }
+
+    if (mergeMode) {
+      const mergedName = `${book.title.replace(/[\\/*?:"<>|]/g, '').slice(0, 50)}.txt`
+      AndroidBridge.saveFile(dirName, mergedName, mergedContent)
+    }
+
+    log(`✅ ${success}/${total} 完成`, 'ok')
+    const badge = document.createElement('div')
+    badge.className = 'done'
+    badge.textContent = `✅ ${success}/${total} 章完成`
+    div.appendChild(badge)
+
+    // 显示保存路径 + 操作按钮
+    const path = AndroidBridge.getBookPath(dirName)
+    const pathDiv = document.createElement('div')
+    pathDiv.style.cssText = 'margin-top:8px;font-size:12px;color:#666;word-break:break-all'
+    pathDiv.innerHTML = `
+      <div style="margin-bottom:6px">📁 ${esc(path)}</div>
+      <div style="display:flex;gap:8px">
+        <button onclick="AndroidBridge.copyText('${esc(path)}')" style="flex:1;padding:6px;border:1px solid #ddd;border-radius:6px;background:#fff;font-size:13px">📋 复制路径</button>
+        <button onclick="AndroidBridge.openFolder('${esc(dirName)}')" style="flex:1;padding:6px;background:#667eea;color:#fff;border:none;border-radius:6px;font-size:13px">📂 打开文件夹</button>
+      </div>
+    `
+    div.appendChild(pathDiv)
+
+    fillEl.style.width = '100%'
+
+    resolve()
+  })
+}
+
+function esc(t) { 
+  const d = document.createElement('div')
+  d.textContent = t
+  return d.innerHTML
+}
+</script>
+</body>
+</html>

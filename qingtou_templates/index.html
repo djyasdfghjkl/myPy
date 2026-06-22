@@ -1,0 +1,1431 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>情头聚合站</title>
+    <style>
+        :root {
+            --bg: #f6f4ee;
+            --panel: rgba(255, 253, 248, 0.94);
+            --panel-strong: #ffffff;
+            --line: #e8e4db;
+            --text: #1d2d35;
+            --muted: #75838a;
+            --primary: #0f9d8a;
+            --primary-strong: #0b7f70;
+            --danger: #e14d4d;
+            --chip: #eef6f4;
+            --shadow: 0 14px 34px rgba(34, 48, 56, 0.08);
+            --tag-a: #edf7ff;
+            --tag-b: #fef0ed;
+            --tag-c: #f2f7e9;
+            --tag-d: #f4f0ff;
+        }
+
+        * {
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            margin: 0;
+            color: var(--text);
+            font-family: "Microsoft YaHei", "PingFang SC", "Noto Sans SC", sans-serif;
+            background:
+                radial-gradient(circle at top left, rgba(15, 157, 138, 0.08), transparent 24%),
+                radial-gradient(circle at top right, rgba(243, 126, 86, 0.09), transparent 28%),
+                var(--bg);
+        }
+
+        button,
+        input,
+        select {
+            font: inherit;
+        }
+
+        .app-shell {
+            max-width: 1320px;
+            margin: 0 auto;
+            padding: 12px;
+        }
+
+        .topbar {
+            position: sticky;
+            top: 0;
+            z-index: 30;
+            padding-top: max(0px, env(safe-area-inset-top));
+            margin-bottom: 14px;
+        }
+
+        .topbar-inner {
+            display: grid;
+            gap: 12px;
+            padding: 14px;
+            border: 1px solid rgba(255, 255, 255, 0.64);
+            border-radius: 24px;
+            background: rgba(255, 253, 248, 0.92);
+            box-shadow: var(--shadow);
+            backdrop-filter: blur(16px);
+        }
+
+        .topbar-head {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .title-wrap h1 {
+            margin: 0;
+            font-size: 22px;
+            line-height: 1.15;
+        }
+
+        .title-wrap p {
+            margin: 4px 0 0;
+            color: var(--muted);
+            font-size: 13px;
+        }
+
+        .toolbar {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .field,
+        .select,
+        .btn,
+        .icon-btn {
+            border: 1px solid var(--line);
+            background: var(--panel-strong);
+            color: var(--text);
+        }
+
+        .field,
+        .select {
+            width: 100%;
+            min-width: 0;
+            padding: 12px 14px;
+            border-radius: 16px;
+            outline: none;
+        }
+
+        .field:focus,
+        .select:focus {
+            border-color: rgba(15, 157, 138, 0.48);
+            box-shadow: 0 0 0 4px rgba(15, 157, 138, 0.1);
+        }
+
+        .search-row {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) 120px auto;
+            gap: 10px;
+        }
+
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            padding: 12px 14px;
+            border-radius: 16px;
+            cursor: pointer;
+        }
+
+        .btn-soft {
+            background: rgba(255, 255, 255, 0.88);
+        }
+
+        .btn-primary {
+            border-color: transparent;
+            background: linear-gradient(135deg, var(--primary), var(--primary-strong));
+            color: #fff;
+            box-shadow: 0 10px 18px rgba(15, 157, 138, 0.18);
+        }
+
+        .icon-btn {
+            position: relative;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 40px;
+            height: 40px;
+            border-radius: 14px;
+            cursor: pointer;
+        }
+
+        .icon-btn:disabled,
+        .btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+
+        .icon-btn svg,
+        .btn svg {
+            width: 18px;
+            height: 18px;
+            stroke: currentColor;
+            fill: none;
+            stroke-width: 2;
+            stroke-linecap: round;
+            stroke-linejoin: round;
+        }
+
+        .icon-btn.active {
+            border-color: transparent;
+            background: linear-gradient(135deg, var(--primary), var(--primary-strong));
+            color: #fff;
+        }
+
+        .count-badge {
+            position: absolute;
+            top: -6px;
+            right: -6px;
+            min-width: 18px;
+            height: 18px;
+            padding: 0 5px;
+            border-radius: 999px;
+            background: var(--danger);
+            color: #fff;
+            font-size: 10px;
+            line-height: 18px;
+            text-align: center;
+            font-weight: 700;
+        }
+
+        .layout {
+            display: grid;
+            grid-template-columns: 280px minmax(0, 1fr);
+            gap: 14px;
+        }
+
+        .panel {
+            border: 1px solid rgba(255, 255, 255, 0.68);
+            border-radius: 24px;
+            background: var(--panel);
+            box-shadow: var(--shadow);
+        }
+
+        .sidebar {
+            position: sticky;
+            top: 108px;
+            height: fit-content;
+            padding: 16px;
+        }
+
+        .panel-toggle {
+            display: none;
+        }
+
+        .filter-section + .filter-section {
+            margin-top: 14px;
+        }
+
+        .filter-section h3 {
+            margin: 0 0 10px;
+            font-size: 14px;
+        }
+
+        .chips {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .chip {
+            border: 1px solid transparent;
+            border-radius: 999px;
+            padding: 8px 12px;
+            background: var(--chip);
+            color: var(--text);
+            font-size: 12px;
+            cursor: pointer;
+        }
+
+        .chip.active {
+            background: linear-gradient(135deg, var(--primary), var(--primary-strong));
+            color: #fff;
+        }
+
+        .mini-form {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) auto;
+            gap: 8px;
+        }
+
+        .collection-list {
+            display: grid;
+            gap: 8px;
+        }
+
+        .collection-item {
+            padding: 10px 12px;
+            border-radius: 16px;
+            border: 1px solid var(--line);
+            background: rgba(255, 255, 255, 0.78);
+        }
+
+        .collection-item.active {
+            border-color: rgba(15, 157, 138, 0.45);
+            background: rgba(15, 157, 138, 0.08);
+        }
+
+        .collection-top {
+            display: flex;
+            justify-content: space-between;
+            gap: 8px;
+            align-items: center;
+            font-size: 13px;
+        }
+
+        .collection-actions {
+            display: flex;
+            gap: 6px;
+            margin-top: 8px;
+        }
+
+        .mini-btn {
+            border: 1px solid var(--line);
+            border-radius: 12px;
+            background: #fff;
+            color: var(--text);
+            padding: 7px 10px;
+            cursor: pointer;
+            font-size: 12px;
+        }
+
+        .content {
+            padding: 16px;
+        }
+
+        .content-head {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 12px;
+            flex-wrap: wrap;
+        }
+
+        .content-head h2 {
+            margin: 0;
+            font-size: 18px;
+        }
+
+        .muted {
+            color: var(--muted);
+        }
+
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+            gap: 12px;
+        }
+
+        .card {
+            overflow: hidden;
+            border-radius: 22px;
+            border: 1px solid var(--line);
+            background: rgba(255, 255, 255, 0.92);
+        }
+
+        .cover {
+            width: 100%;
+            aspect-ratio: 1 / 1;
+            object-fit: cover;
+            display: block;
+            background: linear-gradient(135deg, rgba(15, 157, 138, 0.1), rgba(243, 126, 86, 0.1));
+        }
+
+        .card-body {
+            padding: 12px;
+        }
+
+        .card-title {
+            margin: 0;
+            font-size: 15px;
+            line-height: 1.45;
+        }
+
+        .meta-tags,
+        .topic-tags {
+            display: flex;
+            gap: 6px;
+            flex-wrap: wrap;
+        }
+
+        .meta-tags {
+            margin-top: 10px;
+        }
+
+        .topic-tags {
+            margin-top: 8px;
+        }
+
+        .badge {
+            display: inline-flex;
+            align-items: center;
+            min-height: 24px;
+            padding: 4px 8px;
+            border-radius: 999px;
+            font-size: 11px;
+        }
+
+        .badge.tag-a { background: var(--tag-a); color: #34506a; }
+        .badge.tag-b { background: var(--tag-b); color: #7a4337; }
+        .badge.tag-c { background: var(--tag-c); color: #4f6a32; }
+        .badge.tag-d { background: var(--tag-d); color: #58468a; }
+
+        .summary {
+            margin-top: 10px;
+            color: var(--muted);
+            font-size: 12px;
+            line-height: 1.6;
+            display: -webkit-box;
+            -webkit-box-orient: vertical;
+            -webkit-line-clamp: 2;
+            overflow: hidden;
+        }
+
+        .card-actions {
+            display: flex;
+            gap: 8px;
+            margin-top: 12px;
+        }
+
+        .empty,
+        .loading {
+            padding: 48px 16px;
+            text-align: center;
+            color: var(--muted);
+        }
+
+        .list-footer {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 10px;
+            padding: 18px 0 6px;
+        }
+
+        .load-more-btn {
+            min-width: 168px;
+        }
+
+        .modal,
+        .preview-modal {
+            position: fixed;
+            inset: 0;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            padding: 12px;
+            background: rgba(16, 26, 31, 0.58);
+            backdrop-filter: blur(10px);
+            z-index: 100;
+        }
+
+        .modal.open,
+        .preview-modal.open {
+            display: flex;
+        }
+
+        .modal-card {
+            width: min(1080px, 100%);
+            max-height: calc(100vh - 24px);
+            overflow: auto;
+            padding: 16px 16px 94px;
+            border-radius: 24px;
+            background: #fffdf9;
+            box-shadow: 0 30px 80px rgba(24, 38, 45, 0.28);
+            position: relative;
+        }
+
+        .modal-head {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            gap: 12px;
+        }
+
+        .modal-head h2 {
+            margin: 0;
+            font-size: 24px;
+            line-height: 1.3;
+        }
+
+        .detail-grid {
+            margin-top: 16px;
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 12px;
+        }
+
+        .detail-item {
+            position: relative;
+            overflow: hidden;
+            border-radius: 18px;
+            border: 1px solid var(--line);
+            background: #fff;
+        }
+
+        .detail-item img {
+            width: 100%;
+            aspect-ratio: 1 / 1;
+            object-fit: cover;
+            display: block;
+        }
+
+        .detail-select {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            width: 28px;
+            height: 28px;
+            border-radius: 999px;
+            border: 1px solid rgba(255, 255, 255, 0.85);
+            background: rgba(255, 255, 255, 0.92);
+            color: var(--text);
+            font-size: 13px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            box-shadow: 0 6px 14px rgba(0, 0, 0, 0.12);
+        }
+
+        .detail-select.active {
+            border-color: transparent;
+            background: var(--primary);
+            color: #fff;
+        }
+
+        .detail-index {
+            position: absolute;
+            left: 10px;
+            bottom: 10px;
+            padding: 4px 8px;
+            border-radius: 999px;
+            background: rgba(29, 45, 53, 0.7);
+            color: #fff;
+            font-size: 11px;
+        }
+
+        .progress-panel {
+            position: sticky;
+            bottom: calc(92px + env(safe-area-inset-bottom));
+            margin-top: 14px;
+            padding: 12px 14px;
+            border: 1px solid rgba(225, 77, 77, 0.18);
+            border-radius: 18px;
+            background: rgba(225, 77, 77, 0.08);
+        }
+
+        .progress-panel[hidden] {
+            display: none;
+        }
+
+        .progress-top {
+            display: flex;
+            justify-content: space-between;
+            gap: 12px;
+            font-size: 12px;
+        }
+
+        .progress-track {
+            margin-top: 8px;
+            height: 8px;
+            border-radius: 999px;
+            background: rgba(225, 77, 77, 0.14);
+            overflow: hidden;
+        }
+
+        .progress-bar {
+            height: 100%;
+            width: 0%;
+            border-radius: inherit;
+            background: linear-gradient(135deg, #ff6b6b, #d93b3b);
+            transition: width 0.2s ease;
+        }
+
+        .detail-bottom {
+            position: sticky;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            display: flex;
+            justify-content: center;
+            padding: 10px 0 0;
+            margin-top: 16px;
+            background: linear-gradient(180deg, rgba(255,253,249,0), #fffdf9 38%);
+        }
+
+        .detail-bottom-inner {
+            display: flex;
+            gap: 10px;
+            padding: 10px 12px;
+            border-radius: 18px;
+            border: 1px solid var(--line);
+            background: rgba(255, 255, 255, 0.95);
+            box-shadow: 0 14px 28px rgba(24, 38, 45, 0.12);
+        }
+
+        .preview-card {
+            width: min(92vw, 720px);
+            max-height: 90vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .preview-card img {
+            max-width: 100%;
+            max-height: 90vh;
+            border-radius: 20px;
+            display: block;
+        }
+
+        .toast {
+            position: fixed;
+            left: 50%;
+            bottom: calc(20px + env(safe-area-inset-bottom));
+            transform: translateX(-50%);
+            padding: 10px 14px;
+            border-radius: 14px;
+            background: rgba(29, 45, 53, 0.9);
+            color: #fff;
+            font-size: 13px;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.2s ease, transform 0.2s ease;
+            z-index: 120;
+        }
+
+        .toast.show {
+            opacity: 1;
+            transform: translateX(-50%) translateY(-4px);
+        }
+
+        @media (max-width: 980px) {
+            .layout {
+                grid-template-columns: 1fr;
+            }
+
+            .sidebar {
+                position: static;
+                display: none;
+            }
+
+            .sidebar.open {
+                display: block;
+            }
+
+            .panel-toggle {
+                display: inline-flex;
+            }
+        }
+
+        @media (max-width: 760px) {
+            .app-shell {
+                padding: 10px;
+            }
+
+            .topbar-inner,
+            .panel,
+            .modal-card {
+                border-radius: 20px;
+            }
+
+            .search-row {
+                grid-template-columns: minmax(0, 1fr) 112px;
+            }
+
+            .search-row .btn {
+                grid-column: 1 / -1;
+            }
+
+            .grid {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+            }
+
+            .modal-card {
+                padding: 14px 14px 90px;
+            }
+
+            .modal-head h2 {
+                font-size: 18px;
+            }
+        }
+
+        @media (max-width: 420px) {
+            .topbar-head {
+                align-items: flex-start;
+            }
+
+            .title-wrap h1 {
+                font-size: 18px;
+            }
+
+            .title-wrap p {
+                font-size: 12px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="app-shell">
+        <header class="topbar">
+            <div class="topbar-inner">
+                <div class="topbar-head">
+                    <div class="title-wrap">
+                        <h1>情头聚合站</h1>
+                        <p id="resultHint">正在加载资源...</p>
+                    </div>
+                    <div class="toolbar">
+                        <button class="icon-btn panel-toggle" id="panelToggleBtn" title="筛选"></button>
+                        <button class="icon-btn" id="refreshBtn" title="刷新"></button>
+                    </div>
+                </div>
+                <div class="search-row">
+                    <input class="field" id="searchInput" type="search" placeholder="搜索标题、标签、简介">
+                    <select class="select" id="sortSelect">
+                        <option value="default">默认排序</option>
+                        <option value="title">标题排序</option>
+                        <option value="source">来源排序</option>
+                    </select>
+                    <button class="btn btn-soft" id="clearBtn" type="button">清空</button>
+                </div>
+            </div>
+        </header>
+
+        <div class="layout">
+            <aside class="panel sidebar" id="sidebar">
+                <div class="filter-section">
+                    <h3>浏览方式</h3>
+                    <div class="chips" id="viewChips"></div>
+                </div>
+                <div class="filter-section">
+                    <h3>来源筛选</h3>
+                    <div class="chips" id="sourceChips"></div>
+                </div>
+                <div class="filter-section">
+                    <h3>内容分类</h3>
+                    <div class="chips" id="categoryChips"></div>
+                </div>
+                <div class="filter-section">
+                    <h3>自定义分类</h3>
+                    <div class="mini-form">
+                        <input class="field" id="collectionInput" placeholder="新分类名称">
+                        <button class="btn btn-primary" id="createCollectionBtn" type="button">新建</button>
+                    </div>
+                    <div class="collection-list" id="collectionList" style="margin-top:10px;"></div>
+                </div>
+            </aside>
+
+            <main class="panel content">
+                <div class="content-head">
+                    <div>
+                        <h2>内容列表</h2>
+                        <div class="muted" id="countHint"></div>
+                    </div>
+                </div>
+                <div id="grid" class="grid"></div>
+                <div id="emptyState" class="empty" style="display:none;">当前筛选下没有内容。</div>
+                <div class="list-footer" id="listFooter">
+                    <button class="btn btn-primary load-more-btn" id="loadMoreBtn" type="button">加载更多</button>
+                    <div class="muted" id="pageHint"></div>
+                </div>
+            </main>
+        </div>
+    </div>
+
+    <div class="modal" id="detailModal">
+        <div class="modal-card">
+            <div class="modal-head">
+                <div>
+                    <h2 id="detailTitle"></h2>
+                    <div class="meta-tags" id="detailMetaTags" style="margin-top:10px;"></div>
+                    <div class="topic-tags" id="detailTopicTags" style="margin-top:8px;"></div>
+                    <p id="detailSummary" class="summary" style="display:none; margin-top:12px;"></p>
+                </div>
+                <button class="icon-btn" id="closeModalBtn" title="关闭"></button>
+            </div>
+            <div id="detailImages" class="detail-grid"></div>
+            <div class="progress-panel" id="downloadProgress" hidden>
+                <div class="progress-top">
+                    <span id="downloadProgressText">正在下载...</span>
+                    <span id="downloadProgressCount">0 / 0</span>
+                </div>
+                <div class="progress-track">
+                    <div class="progress-bar" id="downloadProgressBar"></div>
+                </div>
+            </div>
+            <div class="detail-bottom">
+                <div class="detail-bottom-inner">
+                    <button class="icon-btn" id="detailFavoriteBtn" title="收藏"></button>
+                    <button class="icon-btn" id="detailSelectAllBtn" title="全选"></button>
+                    <button class="icon-btn" id="detailDownloadBtn" title="下载所选">
+                        <span class="count-badge" id="selectedCountBadge">0</span>
+                    </button>
+                    <button class="icon-btn" id="detailOpenSavedBtn" title="查看下载"></button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="preview-modal" id="previewModal">
+        <div class="preview-card">
+            <img id="previewImage" alt="预览大图">
+        </div>
+    </div>
+
+    <div class="toast" id="toast"></div>
+
+    <script>
+        const ICONS = {
+            filter: '<svg viewBox="0 0 24 24"><path d="M3 5h18"></path><path d="M6 12h12"></path><path d="M10 19h4"></path></svg>',
+            refresh: '<svg viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-2.64-6.36"></path><path d="M21 3v6h-6"></path></svg>',
+            close: '<svg viewBox="0 0 24 24"><path d="M18 6 6 18"></path><path d="m6 6 12 12"></path></svg>',
+            eye: '<svg viewBox="0 0 24 24"><path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6-10-6-10-6Z"></path><circle cx="12" cy="12" r="3"></circle></svg>',
+            star: '<svg viewBox="0 0 24 24"><path d="m12 3 2.9 5.9 6.6 1-4.8 4.7 1.2 6.6L12 18l-5.9 3.2 1.2-6.6L2.5 9.9l6.6-1L12 3Z"></path></svg>',
+            select: '<svg viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"></path></svg>',
+            download: '<svg viewBox="0 0 24 24"><path d="M12 3v12"></path><path d="m7 10 5 5 5-5"></path><path d="M4 20h16"></path></svg>',
+            images: '<svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"></rect><path d="m3 15 5-5 4 4 3-3 6 6"></path></svg>',
+            open: '<svg viewBox="0 0 24 24"><path d="M14 4h6v6"></path><path d="M10 14 20 4"></path><path d="M20 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1h5"></path></svg>'
+        };
+
+        const state = {
+            albums: [],
+            sources: [],
+            categories: [],
+            favorites: new Set(),
+            collections: [],
+            view: "all",
+            source: "all",
+            category: "all",
+            query: "",
+            sort: "default",
+            activeCollectionId: "",
+            currentDetail: null,
+            selectedImageIndexes: new Set(),
+            albumTotal: 0,
+            total: 0,
+            page: 1,
+            pageSize: 36,
+            hasMore: false,
+            loadingList: false,
+            downloadInProgress: false
+        };
+
+        const els = {
+            sidebar: document.getElementById("sidebar"),
+            panelToggleBtn: document.getElementById("panelToggleBtn"),
+            refreshBtn: document.getElementById("refreshBtn"),
+            clearBtn: document.getElementById("clearBtn"),
+            resultHint: document.getElementById("resultHint"),
+            countHint: document.getElementById("countHint"),
+            pageHint: document.getElementById("pageHint"),
+            searchInput: document.getElementById("searchInput"),
+            sortSelect: document.getElementById("sortSelect"),
+            viewChips: document.getElementById("viewChips"),
+            sourceChips: document.getElementById("sourceChips"),
+            categoryChips: document.getElementById("categoryChips"),
+            collectionInput: document.getElementById("collectionInput"),
+            createCollectionBtn: document.getElementById("createCollectionBtn"),
+            collectionList: document.getElementById("collectionList"),
+            grid: document.getElementById("grid"),
+            emptyState: document.getElementById("emptyState"),
+            listFooter: document.getElementById("listFooter"),
+            loadMoreBtn: document.getElementById("loadMoreBtn"),
+            detailModal: document.getElementById("detailModal"),
+            detailTitle: document.getElementById("detailTitle"),
+            detailMetaTags: document.getElementById("detailMetaTags"),
+            detailTopicTags: document.getElementById("detailTopicTags"),
+            detailSummary: document.getElementById("detailSummary"),
+            detailImages: document.getElementById("detailImages"),
+            detailFavoriteBtn: document.getElementById("detailFavoriteBtn"),
+            detailSelectAllBtn: document.getElementById("detailSelectAllBtn"),
+            detailDownloadBtn: document.getElementById("detailDownloadBtn"),
+            detailOpenSavedBtn: document.getElementById("detailOpenSavedBtn"),
+            selectedCountBadge: document.getElementById("selectedCountBadge"),
+            closeModalBtn: document.getElementById("closeModalBtn"),
+            previewModal: document.getElementById("previewModal"),
+            previewImage: document.getElementById("previewImage"),
+            toast: document.getElementById("toast"),
+            downloadProgress: document.getElementById("downloadProgress"),
+            downloadProgressText: document.getElementById("downloadProgressText"),
+            downloadProgressCount: document.getElementById("downloadProgressCount"),
+            downloadProgressBar: document.getElementById("downloadProgressBar")
+        };
+
+        function setStaticIcons() {
+            els.panelToggleBtn.innerHTML = ICONS.filter;
+            els.refreshBtn.innerHTML = ICONS.refresh;
+            els.closeModalBtn.innerHTML = ICONS.close;
+            els.detailSelectAllBtn.innerHTML = ICONS.select;
+            els.detailFavoriteBtn.innerHTML = ICONS.star;
+            els.detailOpenSavedBtn.innerHTML = ICONS.images;
+        }
+
+        function escapeHtml(value = "") {
+            return String(value)
+                .replaceAll("&", "&amp;")
+                .replaceAll("<", "&lt;")
+                .replaceAll(">", "&gt;")
+                .replaceAll('"', "&quot;");
+        }
+
+        function showToast(message) {
+            if (window.AndroidApp && typeof window.AndroidApp.toast === "function") {
+                window.AndroidApp.toast(message);
+            }
+            els.toast.textContent = message;
+            els.toast.classList.add("show");
+            window.clearTimeout(showToast.timer);
+            showToast.timer = window.setTimeout(() => {
+                els.toast.classList.remove("show");
+            }, 1800);
+        }
+
+        function uniqueTags(album) {
+            const seen = new Set();
+            const blocked = new Set([album.source_name, album.category, `${album.image_count || 0} 张`]);
+            return (album.tags || []).filter(tag => {
+                const value = String(tag || "").trim();
+                if (!value || blocked.has(value) || seen.has(value)) return false;
+                seen.add(value);
+                return true;
+            });
+        }
+
+        function tagClass(index) {
+            return ["tag-a", "tag-b", "tag-c", "tag-d"][index % 4];
+        }
+
+        function metaBadges(album) {
+            const badges = [
+                { text: album.source_name, cls: "tag-a" },
+                { text: album.category, cls: "tag-b" }
+            ];
+            if (album.image_count) {
+                badges.push({ text: `${album.image_count} 张`, cls: "tag-c" });
+            }
+            return badges.map(item => `<span class="badge ${item.cls}">${escapeHtml(item.text)}</span>`).join("");
+        }
+
+        function topicBadges(album) {
+            return uniqueTags(album).slice(0, 8).map((tag, index) => {
+                return `<span class="badge ${tagClass(index)}">${escapeHtml(tag)}</span>`;
+            }).join("");
+        }
+
+        async function fetchJson(url, options = {}) {
+            const response = await fetch(url, options);
+            if (!response.ok) {
+                throw new Error((await response.text()) || "请求失败");
+            }
+            return response.json();
+        }
+
+        function createChip(label, active, onClick) {
+            const button = document.createElement("button");
+            button.className = `chip${active ? " active" : ""}`;
+            button.textContent = label;
+            button.onclick = onClick;
+            return button;
+        }
+
+        function buildAbsoluteUrl(url) {
+            return new URL(url, window.location.origin).href;
+        }
+
+        function extensionFromFilename(filename = "") {
+            const match = String(filename).match(/\.[a-zA-Z0-9]+$/);
+            return match ? match[0] : ".jpg";
+        }
+
+        function filenameForImage(title, index, ext = ".jpg") {
+            return `${title}-${index + 1}${ext}`;
+        }
+
+        function currentListApi(page) {
+            const params = new URLSearchParams({
+                page: String(page),
+                page_size: String(state.pageSize),
+                query: state.query.trim(),
+                source_id: state.source,
+                category: state.category,
+                view: state.view,
+                collection_id: state.activeCollectionId,
+                sort: state.sort
+            });
+            return `/api/albums?${params.toString()}`;
+        }
+
+        function setListLoading(loading, append = false) {
+            state.loadingList = loading;
+            els.loadMoreBtn.disabled = loading;
+            els.loadMoreBtn.textContent = loading ? "加载中..." : "加载更多";
+            if (!append && loading) {
+                els.grid.innerHTML = '<div class="loading">正在加载资源...</div>';
+            }
+        }
+
+        function hydrateState(serverState) {
+            state.favorites = new Set(serverState.favorites || []);
+            state.collections = serverState.collections || [];
+            if (state.activeCollectionId && !state.collections.find(item => item.id === state.activeCollectionId)) {
+                state.activeCollectionId = "";
+            }
+        }
+
+        async function loadBootstrap(refresh = false) {
+            setListLoading(true);
+            const data = await fetchJson(`/api/bootstrap${refresh ? "?refresh=1" : ""}`);
+            state.sources = data.sources || [];
+            state.categories = data.categories || [];
+            state.pageSize = data.page_size || 36;
+            state.albumTotal = data.album_total || 0;
+            hydrateState(data.state || {});
+            renderFilters();
+            renderCollections();
+            els.resultHint.textContent = `已聚合 ${state.albumTotal} 组资源`;
+            await loadAlbums(true);
+        }
+
+        async function loadAlbums(reset = false) {
+            const targetPage = reset ? 1 : state.page + 1;
+            setListLoading(true, !reset);
+            try {
+                const data = await fetchJson(currentListApi(targetPage));
+                state.page = data.page || targetPage;
+                state.total = data.total || 0;
+                state.hasMore = Boolean(data.has_more);
+                state.albumTotal = data.album_total || state.albumTotal;
+                state.albums = reset ? (data.items || []) : state.albums.concat(data.items || []);
+                els.resultHint.textContent = `已聚合 ${state.albumTotal} 组资源`;
+                renderGrid();
+            } finally {
+                setListLoading(false, !reset);
+            }
+        }
+
+        function reloadAlbums() {
+            loadAlbums(true).catch(error => {
+                els.grid.innerHTML = `<div class="empty">加载失败：${escapeHtml(error.message)}</div>`;
+            });
+        }
+
+        function renderFilters() {
+            const viewItems = [
+                { key: "all", label: "全部" },
+                { key: "favorites", label: "收藏" },
+                { key: "collection", label: "分类" }
+            ];
+
+            els.viewChips.innerHTML = "";
+            viewItems.forEach(item => {
+                els.viewChips.appendChild(createChip(item.label, state.view === item.key, () => {
+                    state.view = item.key;
+                    if (item.key !== "collection") {
+                        state.activeCollectionId = "";
+                    }
+                    renderFilters();
+                    renderCollections();
+                    reloadAlbums();
+                }));
+            });
+
+            els.sourceChips.innerHTML = "";
+            els.sourceChips.appendChild(createChip("全部来源", state.source === "all", () => {
+                state.source = "all";
+                renderFilters();
+                reloadAlbums();
+            }));
+            state.sources.forEach(source => {
+                els.sourceChips.appendChild(createChip(`${source.name} (${source.count})`, state.source === source.id, () => {
+                    state.source = source.id;
+                    renderFilters();
+                    reloadAlbums();
+                }));
+            });
+
+            els.categoryChips.innerHTML = "";
+            els.categoryChips.appendChild(createChip("全部分类", state.category === "all", () => {
+                state.category = "all";
+                renderFilters();
+                reloadAlbums();
+            }));
+            state.categories.forEach(category => {
+                els.categoryChips.appendChild(createChip(category, state.category === category, () => {
+                    state.category = category;
+                    renderFilters();
+                    reloadAlbums();
+                }));
+            });
+        }
+
+        function renderCollections() {
+            els.collectionList.innerHTML = "";
+            state.collections.forEach(collection => {
+                const item = document.createElement("div");
+                item.className = `collection-item${state.activeCollectionId === collection.id ? " active" : ""}`;
+                item.innerHTML = `
+                    <div class="collection-top">
+                        <strong>${escapeHtml(collection.name)}</strong>
+                        <span class="muted">${collection.count} 组</span>
+                    </div>
+                    <div class="collection-actions">
+                        <button class="mini-btn" type="button">查看</button>
+                        <button class="mini-btn" type="button">改名</button>
+                        <button class="mini-btn" type="button">删除</button>
+                    </div>
+                `;
+                const [viewBtn, renameBtn, deleteBtn] = item.querySelectorAll("button");
+                viewBtn.onclick = () => {
+                    state.view = "collection";
+                    state.activeCollectionId = collection.id;
+                    renderFilters();
+                    renderCollections();
+                    reloadAlbums();
+                };
+                renameBtn.onclick = async () => {
+                    const name = window.prompt("输入新的分类名称", collection.name);
+                    if (!name) return;
+                    hydrateState(await fetchJson(`/api/collections/${collection.id}`, {
+                        method: "PUT",
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify({ name })
+                    }));
+                    renderCollections();
+                    reloadAlbums();
+                };
+                deleteBtn.onclick = async () => {
+                    if (!window.confirm(`删除分类“${collection.name}”？`)) return;
+                    hydrateState(await fetchJson(`/api/collections/${collection.id}`, { method: "DELETE" }));
+                    renderCollections();
+                    reloadAlbums();
+                };
+                els.collectionList.appendChild(item);
+            });
+        }
+
+        function renderGrid() {
+            els.grid.innerHTML = "";
+            els.emptyState.style.display = state.albums.length ? "none" : "block";
+            els.countHint.textContent = `当前显示 ${state.albums.length} / ${state.total} 组`;
+            els.pageHint.textContent = state.total ? `第 ${state.page} 页，已加载 ${state.albums.length} 组` : "";
+            els.listFooter.style.display = state.total || state.hasMore ? "flex" : "none";
+            els.loadMoreBtn.style.display = state.hasMore ? "inline-flex" : "none";
+
+            if (!state.albums.length) {
+                return;
+            }
+
+            state.albums.forEach(album => {
+                const article = document.createElement("article");
+                article.className = "card";
+                article.innerHTML = `
+                    <img class="cover" src="${album.cover_url || ""}" alt="${escapeHtml(album.title)}" loading="lazy">
+                    <div class="card-body">
+                        <h3 class="card-title">${escapeHtml(album.title)}</h3>
+                        <div class="meta-tags">${metaBadges(album)}</div>
+                        ${uniqueTags(album).length ? `<div class="topic-tags">${topicBadges(album)}</div>` : ""}
+                        ${album.summary ? `<div class="summary">${escapeHtml(album.summary)}</div>` : ""}
+                        <div class="card-actions">
+                            <button class="icon-btn" data-action="detail" title="查看大图">${ICONS.eye}</button>
+                            <button class="icon-btn ${state.favorites.has(album.id) ? "active" : ""}" data-action="favorite" title="收藏">${ICONS.star}</button>
+                            <button class="icon-btn" data-action="origin" title="打开原站">${ICONS.open}</button>
+                        </div>
+                    </div>
+                `;
+                const [detailBtn, favoriteBtn, originBtn] = article.querySelectorAll("button");
+                detailBtn.onclick = () => openDetail(album.id);
+                favoriteBtn.onclick = () => toggleFavorite(album.id);
+                originBtn.onclick = () => window.open(album.detail_url, "_blank");
+                article.querySelector(".cover").onclick = () => openDetail(album.id);
+                els.grid.appendChild(article);
+            });
+        }
+
+        async function toggleFavorite(albumId) {
+            const method = state.favorites.has(albumId) ? "DELETE" : "PUT";
+            hydrateState(await fetchJson(`/api/favorites/${albumId}`, { method }));
+            renderCollections();
+            renderGrid();
+            syncDetailButtons();
+        }
+
+        function syncDetailButtons() {
+            if (!state.currentDetail) return;
+            const active = state.favorites.has(state.currentDetail.id);
+            els.detailFavoriteBtn.innerHTML = ICONS.star;
+            els.detailFavoriteBtn.className = `icon-btn${active ? " active" : ""}`;
+            els.detailDownloadBtn.innerHTML = `${ICONS.download}<span class="count-badge" id="selectedCountBadge">${state.selectedImageIndexes.size}</span>`;
+            els.selectedCountBadge = els.detailDownloadBtn.querySelector(".count-badge");
+            els.detailDownloadBtn.style.opacity = state.selectedImageIndexes.size ? "1" : "0.72";
+            els.detailDownloadBtn.disabled = state.downloadInProgress;
+        }
+
+        function toggleSelection(index) {
+            if (state.selectedImageIndexes.has(index)) {
+                state.selectedImageIndexes.delete(index);
+            } else {
+                state.selectedImageIndexes.add(index);
+            }
+            renderDetailImages();
+            syncDetailButtons();
+        }
+
+        function selectAllImages() {
+            if (!state.currentDetail) return;
+            const total = (state.currentDetail.images || []).length;
+            if (state.selectedImageIndexes.size === total) {
+                state.selectedImageIndexes.clear();
+            } else {
+                state.selectedImageIndexes = new Set(Array.from({ length: total }, (_, index) => index));
+            }
+            renderDetailImages();
+            syncDetailButtons();
+        }
+
+        function attachLongPress(node, callback) {
+            let timer = null;
+            let fired = false;
+            const start = () => {
+                fired = false;
+                window.clearTimeout(timer);
+                timer = window.setTimeout(() => {
+                    fired = true;
+                    callback();
+                }, 420);
+            };
+            const cancel = () => window.clearTimeout(timer);
+            node.addEventListener("touchstart", start, { passive: true });
+            node.addEventListener("touchend", cancel);
+            node.addEventListener("touchcancel", cancel);
+            node.addEventListener("mousedown", start);
+            node.addEventListener("mouseup", cancel);
+            node.addEventListener("mouseleave", cancel);
+            node.addEventListener("contextmenu", event => event.preventDefault());
+            return () => fired;
+        }
+
+        function showDownloadProgress(done, total, text = "正在下载") {
+            const safeTotal = Math.max(total || 1, 1);
+            const percent = Math.round((done / safeTotal) * 100);
+            els.downloadProgress.hidden = false;
+            els.downloadProgressText.textContent = text;
+            els.downloadProgressCount.textContent = `${done} / ${total}`;
+            els.downloadProgressBar.style.width = `${Math.max(0, Math.min(100, percent))}%`;
+        }
+
+        function hideDownloadProgress() {
+            els.downloadProgress.hidden = true;
+            els.downloadProgressText.textContent = "正在下载...";
+            els.downloadProgressCount.textContent = "0 / 0";
+            els.downloadProgressBar.style.width = "0%";
+            state.downloadInProgress = false;
+            syncDetailButtons();
+        }
+
+        function downloadViaBrowser(items) {
+            items.forEach(item => {
+                const link = document.createElement("a");
+                link.href = item.url;
+                link.download = item.filename;
+                document.body.appendChild(link);
+                link.click();
+                link.remove();
+            });
+        }
+
+        function nativeDownloadImages(items) {
+            if (!items.length) {
+                showToast("请先选择图片");
+                return;
+            }
+            state.downloadInProgress = true;
+            syncDetailButtons();
+            showDownloadProgress(0, items.length, "准备下载");
+            if (window.AndroidApp && typeof window.AndroidApp.downloadImages === "function") {
+                window.AndroidApp.downloadImages(JSON.stringify(items));
+                return;
+            }
+            downloadViaBrowser(items);
+            window.setTimeout(() => {
+                hideDownloadProgress();
+                showToast(`已开始下载 ${items.length} 张图片`);
+            }, 600);
+        }
+
+        function openDownloadedImages() {
+            if (window.AndroidApp && typeof window.AndroidApp.openLatestDownloaded === "function") {
+                window.AndroidApp.openLatestDownloaded();
+                return;
+            }
+            showToast("当前环境不支持直接查看下载内容");
+        }
+
+        function openPreview(url) {
+            els.previewImage.src = url;
+            els.previewModal.classList.add("open");
+        }
+
+        function currentSelectedDownloadItems() {
+            if (!state.currentDetail) return [];
+            return Array.from(state.selectedImageIndexes).sort((a, b) => a - b).map(index => {
+                const image = state.currentDetail.images[index];
+                const ext = extensionFromFilename(image.filename);
+                return {
+                    url: buildAbsoluteUrl(image.url),
+                    filename: image.filename || filenameForImage(state.currentDetail.title, index, ext)
+                };
+            });
+        }
+
+        function renderDetailImages() {
+            els.detailImages.innerHTML = "";
+            if (!state.currentDetail) return;
+            (state.currentDetail.images || []).forEach((image, index) => {
+                const card = document.createElement("div");
+                card.className = "detail-item";
+                card.innerHTML = `
+                    <img src="${image.url}" alt="${escapeHtml(state.currentDetail.title)}-${index + 1}" loading="lazy">
+                    <button class="detail-select ${state.selectedImageIndexes.has(index) ? "active" : ""}" title="选择图片">${state.selectedImageIndexes.has(index) ? "✓" : "+"}</button>
+                    <span class="detail-index">${index + 1}</span>
+                `;
+                const imageNode = card.querySelector("img");
+                const selectNode = card.querySelector(".detail-select");
+                const wasLongPress = attachLongPress(imageNode, () => {
+                    nativeDownloadImages([
+                        {
+                            url: buildAbsoluteUrl(image.url),
+                            filename: image.filename || filenameForImage(state.currentDetail.title, index, extensionFromFilename(image.filename))
+                        }
+                    ]);
+                });
+                imageNode.onclick = () => {
+                    if (wasLongPress()) return;
+                    openPreview(image.url);
+                };
+                selectNode.onclick = event => {
+                    event.stopPropagation();
+                    toggleSelection(index);
+                };
+                els.detailImages.appendChild(card);
+            });
+        }
+
+        async function openDetail(albumId) {
+            els.detailModal.classList.add("open");
+            els.detailTitle.textContent = "加载中...";
+            els.detailMetaTags.innerHTML = "";
+            els.detailTopicTags.innerHTML = "";
+            els.detailSummary.style.display = "none";
+            els.detailImages.innerHTML = '<div class="loading">正在加载图片...</div>';
+            hideDownloadProgress();
+            state.selectedImageIndexes.clear();
+
+            const detail = await fetchJson(`/api/albums/${albumId}`);
+            state.currentDetail = detail;
+            els.detailTitle.textContent = detail.title;
+            els.detailMetaTags.innerHTML = metaBadges(detail);
+            const detailTags = uniqueTags(detail);
+            els.detailTopicTags.innerHTML = detailTags.length ? topicBadges(detail) : "";
+            if (detail.summary) {
+                els.detailSummary.textContent = detail.summary;
+                els.detailSummary.style.display = "block";
+            } else {
+                els.detailSummary.style.display = "none";
+            }
+            renderDetailImages();
+            syncDetailButtons();
+        }
+
+        async function createCollection() {
+            const name = els.collectionInput.value.trim();
+            if (!name) return;
+            hydrateState(await fetchJson("/api/collections", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ name })
+            }));
+            els.collectionInput.value = "";
+            renderCollections();
+            renderFilters();
+            reloadAlbums();
+        }
+
+        function resetFilters() {
+            state.view = "all";
+            state.source = "all";
+            state.category = "all";
+            state.query = "";
+            state.sort = "default";
+            state.activeCollectionId = "";
+            els.searchInput.value = "";
+            els.sortSelect.value = "default";
+            renderFilters();
+            renderCollections();
+            reloadAlbums();
+        }
+
+        window.onNativeDownloadProgress = function(done, total) {
+            showDownloadProgress(done, total, "正在下载");
+        };
+
+        window.onNativeDownloadResult = function(savedCount, totalCount) {
+            hideDownloadProgress();
+            if (savedCount > 0) {
+                showToast(`已保存 ${savedCount} 张到相册`);
+                state.selectedImageIndexes.clear();
+                renderDetailImages();
+                syncDetailButtons();
+                return;
+            }
+            showToast(`下载失败，共 ${totalCount} 张`);
+        };
+
+        let searchTimer = null;
+        els.searchInput.addEventListener("input", event => {
+            state.query = event.target.value;
+            window.clearTimeout(searchTimer);
+            searchTimer = window.setTimeout(() => reloadAlbums(), 260);
+        });
+        els.sortSelect.addEventListener("change", event => {
+            state.sort = event.target.value;
+            reloadAlbums();
+        });
+        els.loadMoreBtn.onclick = () => loadAlbums(false);
+        els.refreshBtn.onclick = () => loadBootstrap(true);
+        els.clearBtn.onclick = resetFilters;
+        els.createCollectionBtn.onclick = createCollection;
+        els.panelToggleBtn.onclick = () => els.sidebar.classList.toggle("open");
+        els.closeModalBtn.onclick = () => {
+            els.detailModal.classList.remove("open");
+            hideDownloadProgress();
+        };
+        els.detailFavoriteBtn.onclick = () => {
+            if (state.currentDetail) toggleFavorite(state.currentDetail.id);
+        };
+        els.detailSelectAllBtn.onclick = selectAllImages;
+        els.detailDownloadBtn.onclick = () => nativeDownloadImages(currentSelectedDownloadItems());
+        els.detailOpenSavedBtn.onclick = openDownloadedImages;
+        els.previewModal.onclick = () => els.previewModal.classList.remove("open");
+        els.detailModal.onclick = event => {
+            if (event.target === els.detailModal) {
+                els.detailModal.classList.remove("open");
+                hideDownloadProgress();
+            }
+        };
+
+        setStaticIcons();
+        loadBootstrap().catch(error => {
+            els.grid.innerHTML = `<div class="empty">加载失败：${escapeHtml(error.message)}</div>`;
+        });
+    </script>
+</body>
+</html>

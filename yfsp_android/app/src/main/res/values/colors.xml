@@ -1,0 +1,11 @@
+<resources>
+    <color name="yfsp_canvas">#F7F1E7</color>
+    <color name="yfsp_surface">#FFFDF8</color>
+    <color name="yfsp_surface_alt">#EADBC8</color>
+    <color name="yfsp_primary">#8C3F2C</color>
+    <color name="yfsp_primary_dark">#6D2A1A</color>
+    <color name="yfsp_text">#2C1A12</color>
+    <color name="yfsp_text_muted">#7C6256</color>
+    <color name="yfsp_border">#D8C2B1</color>
+    <color name="yfsp_chip">#F0E1D4</color>
+</resources>

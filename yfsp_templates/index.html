@@ -1,0 +1,671 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>爱壹帆视频 - 搜索观看工具</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: #0f0f1a;
+            color: #e0e0e0;
+            min-height: 100vh;
+        }
+        .header {
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+            padding: 16px 24px;
+            display: flex;
+            align-items: center;
+            gap: 20px;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            border-bottom: 1px solid #2a2a4a;
+        }
+        .header h1 {
+            font-size: 20px;
+            color: #fff;
+            white-space: nowrap;
+        }
+        .header h1 span { color: #6c63ff; }
+        .search-box {
+            flex: 1;
+            display: flex;
+            gap: 8px;
+            max-width: 600px;
+        }
+        .search-box input {
+            flex: 1;
+            padding: 10px 16px;
+            border: 1px solid #3a3a5a;
+            border-radius: 8px;
+            background: #1a1a30;
+            color: #e0e0e0;
+            font-size: 14px;
+            outline: none;
+            transition: border-color 0.3s;
+        }
+        .search-box input:focus { border-color: #6c63ff; }
+        .search-box button {
+            padding: 10px 20px;
+            background: #6c63ff;
+            color: #fff;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 14px;
+            transition: background 0.3s;
+        }
+        .search-box button:hover { background: #5a52e0; }
+        .nav-tabs {
+            display: flex;
+            gap: 4px;
+            overflow-x: auto;
+            padding: 12px 24px;
+            background: #13132a;
+            border-bottom: 1px solid #2a2a4a;
+            scrollbar-width: none;
+        }
+        .nav-tabs::-webkit-scrollbar { display: none; }
+        .nav-tab {
+            padding: 6px 14px;
+            border-radius: 16px;
+            background: #1e1e3a;
+            color: #999;
+            cursor: pointer;
+            font-size: 13px;
+            white-space: nowrap;
+            transition: all 0.3s;
+            border: none;
+        }
+        .nav-tab:hover { background: #2a2a5a; color: #ddd; }
+        .nav-tab.active { background: #6c63ff; color: #fff; }
+        .content {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 20px 24px;
+        }
+        .video-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+            gap: 16px;
+        }
+        .video-card {
+            background: #1a1a30;
+            border-radius: 12px;
+            overflow: hidden;
+            cursor: pointer;
+            transition: transform 0.3s, box-shadow 0.3s;
+            border: 1px solid #2a2a4a;
+        }
+        .video-card:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 8px 24px rgba(108, 99, 255, 0.15);
+        }
+        .video-thumb {
+            width: 100%;
+            aspect-ratio: 16/9;
+            object-fit: cover;
+            display: block;
+            background: #2a2a4a;
+        }
+        .video-info { padding: 10px 12px; }
+        .video-title {
+            font-size: 14px;
+            font-weight: 500;
+            color: #e0e0e0;
+            display: -webkit-box;
+            -webkit-line-clamp: 2;
+            -webkit-box-orient: vertical;
+            overflow: hidden;
+            line-height: 1.4;
+        }
+        .video-placeholder {
+            width: 100%;
+            aspect-ratio: 16/9;
+            background: linear-gradient(135deg, #2a2a4a 0%, #1a1a30 100%);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #555;
+            font-size: 36px;
+        }
+        .loading {
+            text-align: center;
+            padding: 80px 20px;
+            color: #888;
+        }
+        .loading .spinner {
+            display: inline-block;
+            width: 40px;
+            height: 40px;
+            border: 3px solid #2a2a4a;
+            border-top-color: #6c63ff;
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+            margin-bottom: 16px;
+        }
+        .loading .hint {
+            font-size: 13px;
+            color: #666;
+            margin-top: 8px;
+            animation: pulse 2s ease-in-out infinite;
+        }
+        @keyframes pulse { 0%,100%{opacity:0.5} 50%{opacity:1} }
+        @keyframes spin { to { transform: rotate(360deg); } }
+        .error {
+            text-align: center;
+            padding: 40px;
+            color: #ff6b6b;
+        }
+        .player-overlay {
+            display: none;
+            position: fixed;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: rgba(0,0,0,0.9);
+            z-index: 1000;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+        .player-overlay.active { display: flex; }
+        .player-container {
+            width: 100%;
+            max-width: 960px;
+            background: #000;
+            border-radius: 12px;
+            overflow: hidden;
+            position: relative;
+        }
+        .player-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 12px 16px;
+            background: #1a1a30;
+        }
+        .player-header h3 {
+            font-size: 16px;
+            color: #fff;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+            flex: 1;
+        }
+        .player-close {
+            background: none;
+            border: none;
+            color: #fff;
+            font-size: 24px;
+            cursor: pointer;
+            padding: 0 8px;
+        }
+        .player-close:hover { color: #ff6b6b; }
+        video { width: 100%; display: block; }
+        .player-actions {
+            display: flex;
+            gap: 8px;
+        }
+        .player-actions button {
+            padding: 6px 14px;
+            border-radius: 6px;
+            border: none;
+            cursor: pointer;
+            font-size: 12px;
+        }
+        .btn-download {
+            background: #4caf50;
+            color: #fff;
+        }
+        .btn-download:hover { background: #43a047; }
+        .episode-list {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+            padding: 12px 16px;
+            max-height: 120px;
+            overflow-y: auto;
+            background: #13132a;
+        }
+        .episode-btn {
+            padding: 4px 10px;
+            border-radius: 4px;
+            border: 1px solid #3a3a5a;
+            background: #1e1e3a;
+            color: #ccc;
+            cursor: pointer;
+            font-size: 12px;
+            transition: all 0.2s;
+        }
+        .episode-btn:hover { background: #6c63ff; color: #fff; border-color: #6c63ff; }
+        .episode-btn.active { background: #6c63ff; color: #fff; border-color: #6c63ff; }
+        .no-video {
+            text-align: center;
+            padding: 60px 20px;
+            color: #666;
+        }
+        .no-video h3 { font-size: 20px; margin-bottom: 8px; }
+        .page-info {
+            text-align: center;
+            color: #666;
+            font-size: 13px;
+            padding: 12px;
+        }
+        .pagination {
+            display: flex;
+            justify-content: center;
+            gap: 8px;
+            padding: 20px 0;
+        }
+        .pagination button {
+            padding: 8px 16px;
+            border-radius: 6px;
+            border: 1px solid #3a3a5a;
+            background: #1a1a30;
+            color: #ccc;
+            cursor: pointer;
+        }
+        .pagination button:hover { background: #6c63ff; color: #fff; }
+        .pagination button:disabled { opacity: 0.4; cursor: default; }
+        @media (max-width: 768px) {
+            .header { flex-direction: column; gap: 12px; }
+            .search-box { max-width: 100%; }
+            .video-grid { grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 10px; }
+            .content { padding: 12px; }
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1><span>爱壹帆</span> 视频工具</h1>
+        <div class="search-box">
+            <input type="text" id="searchInput" placeholder="搜索视频名称..." onkeydown="if(event.key==='Enter') search()">
+            <button onclick="search()">搜索</button>
+        </div>
+        <div id="statusBadge" style="font-size:12px;color:#888;white-space:nowrap">● 初始化中...</div>
+    </div>
+
+    <div class="nav-tabs" id="categoryTabs"></div>
+
+    <div class="content">
+        <div id="loading" class="loading" style="display:block">
+            <div class="spinner"></div>
+            <div style="color:#999">正在加载视频...</div>
+            <div class="hint" id="loadingHint">首次加载较慢（约20s），请耐心等待</div>
+        </div>
+        <div id="error" class="error" style="display:none"></div>
+        <div id="videoGrid" class="video-grid" style="display:none"></div>
+        <div id="noVideo" class="no-video" style="display:none">
+            <h3>暂无视频</h3>
+            <p>请尝试其他分类或搜索关键词</p>
+        </div>
+        <div id="pageInfo" class="page-info" style="display:none"></div>
+        <div id="pagination" class="pagination" style="display:none"></div>
+    </div>
+
+    <!-- 播放器弹窗 -->
+    <div class="player-overlay" id="playerOverlay">
+        <div class="player-container">
+            <div class="player-header">
+                <h3 id="playerTitle">加载中...</h3>
+                <div class="player-actions">
+                    <button class="btn-download" id="downloadBtn" onclick="downloadVideo()">⬇ 下载</button>
+                    <button class="player-close" onclick="closePlayer()">✕</button>
+                </div>
+            </div>
+            <div id="episodeList" class="episode-list"></div>
+            <video id="videoPlayer" controls autoplay></video>
+        </div>
+    </div>
+
+    <script>
+        let currentPage = 1;
+        let currentCategory = '';
+        let currentKeyword = '';
+        let currentVideos = [];
+        let currentVideoId = '';
+        let currentPlayUrl = '';
+        let currentProxyUrl = '';
+        let currentHls = null;
+
+        // 分类列表
+        const categories = [
+            {id: '', name: '全部'},
+            {id: 'movie', name: '电影'},
+            {id: 'drama', name: '电视剧'},
+            {id: 'variety', name: '综艺'},
+            {id: 'anime', name: '动漫'},
+            {id: 'short', name: '短剧'},
+            {id: 'sports', name: '体育'},
+            {id: 'documentary', name: '纪录片'},
+            {id: 'chinese', name: '华人'},
+            {id: 'game', name: '游戏'},
+            {id: 'news', name: '新闻'},
+            {id: 'yule', name: '娱乐'},
+            {id: 'life', name: '生活'},
+            {id: 'music', name: '音乐'},
+        ];
+
+        // 初始化
+        document.addEventListener('DOMContentLoaded', () => {
+            renderCategories();
+            checkStatus();
+            loadVideos();
+        });
+
+        async function checkStatus() {
+            try {
+                const res = await fetch('/api/status');
+                const data = await res.json();
+                const badge = document.getElementById('statusBadge');
+                if (data.browser_ready) {
+                    badge.innerHTML = '● <span style="color:#4caf50">就绪</span>';
+                    badge.title = `缓存 ${data.cache_size} 条`;
+                } else {
+                    badge.innerHTML = '● <span style="color:#ff9800">预热中...</span>';
+                    badge.title = '首次请求较慢（约20s）';
+                    setTimeout(checkStatus, 5000);
+                }
+            } catch(e) {}
+        }
+
+        function renderCategories() {
+            const container = document.getElementById('categoryTabs');
+            categories.forEach((cat, i) => {
+                const btn = document.createElement('button');
+                btn.className = 'nav-tab' + (i === 0 ? ' active' : '');
+                btn.textContent = cat.name;
+                btn.onclick = () => selectCategory(cat.id, btn);
+                container.appendChild(btn);
+            });
+        }
+
+        function selectCategory(id, btn) {
+            document.querySelectorAll('.nav-tab').forEach(t => t.classList.remove('active'));
+            btn.classList.add('active');
+            currentCategory = id;
+            currentPage = 1;
+            currentKeyword = '';
+            document.getElementById('searchInput').value = '';
+            loadVideos();
+        }
+
+        function search() {
+            const q = document.getElementById('searchInput').value.trim();
+            if (!q) return;
+            currentKeyword = q;
+            currentCategory = '';
+            currentPage = 1;
+            document.querySelectorAll('.nav-tab').forEach(t => t.classList.remove('active'));
+            document.querySelector('.nav-tab:first-child').classList.add('active');
+            loadVideos();
+        }
+
+        async function loadVideos() {
+            const grid = document.getElementById('videoGrid');
+            const loading = document.getElementById('loading');
+            const hint = document.getElementById('loadingHint');
+            const error = document.getElementById('error');
+            const noVideo = document.getElementById('noVideo');
+            const pageInfo = document.getElementById('pageInfo');
+            const pagination = document.getElementById('pagination');
+
+            grid.style.display = 'none';
+            error.style.display = 'none';
+            noVideo.style.display = 'none';
+            pageInfo.style.display = 'none';
+            pagination.style.display = 'none';
+            loading.style.display = 'block';
+            hint.textContent = '正在请求数据（首次约20s）...';
+
+            // 每隔5秒更新提示
+            const hintTimer = setInterval(() => {
+                const msgs = [
+                    '正在绕过 Cloudflare 防护...',
+                    '正在渲染页面（可能需要10-15s）...',
+                    '正在提取视频数据...',
+                    '快好了，请稍等...',
+                ];
+                hint.textContent = msgs[Math.floor(Math.random() * msgs.length)];
+            }, 5000);
+
+            try {
+                let url;
+                if (currentKeyword) {
+                    url = `/api/search?q=${encodeURIComponent(currentKeyword)}`;
+                } else {
+                    url = `/api/list?page=${currentPage}&category=${currentCategory}`;
+                }
+
+                const res = await fetch(url);
+                const data = await res.json();
+                clearInterval(hintTimer);
+
+                loading.style.display = 'none';
+
+                if (data.error) {
+                    error.textContent = '加载失败: ' + data.error;
+                    error.style.display = 'block';
+                    return;
+                }
+
+                currentVideos = data.videos || [];
+
+                if (currentVideos.length === 0) {
+                    noVideo.style.display = 'block';
+                    return;
+                }
+
+                grid.style.display = 'grid';
+                grid.innerHTML = '';
+                currentVideos.forEach(video => {
+                    const card = document.createElement('div');
+                    card.className = 'video-card';
+                    card.onclick = () => playVideo(video.id, video.title, video);
+
+                    const thumbSrc = video.thumbnail || '';
+                    card.innerHTML = `
+                        ${thumbSrc ? `<img class="video-thumb" src="${thumbSrc}" alt="${escapeHtml(video.title)}" loading="lazy" onerror="this.parentElement.innerHTML='<div class=video-placeholder>📹</div>'">` 
+                                   : `<div class="video-placeholder">📹</div>`}
+                        <div class="video-info">
+                            <div class="video-title">${escapeHtml(video.title)}</div>
+                        </div>
+                    `;
+                    grid.appendChild(card);
+                });
+
+                if (data.total > 0) {
+                    pageInfo.textContent = `共 ${data.total} 个视频 (第 ${currentPage} 页)`;
+                    pageInfo.style.display = 'block';
+                }
+
+                // 分页
+                const hasMore = currentVideos.length >= 50;
+                if (currentPage > 1 || hasMore) {
+                    pagination.style.display = 'flex';
+                    pagination.innerHTML = `
+                        <button onclick="goPage(${currentPage - 1})" ${currentPage <= 1 ? 'disabled' : ''}>上一页</button>
+                        <span style="color:#666;line-height:36px">第 ${currentPage} 页</span>
+                        <button onclick="goPage(${currentPage + 1})" ${!hasMore ? 'disabled' : ''}>下一页</button>
+                    `;
+                }
+            } catch (e) {
+                loading.style.display = 'none';
+                error.textContent = '请求失败: ' + e.message;
+                error.style.display = 'block';
+            }
+        }
+
+        function goPage(page) {
+            if (page < 1) return;
+            currentPage = page;
+            loadVideos();
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        async function playVideo(videoId, title, videoMeta = null) {
+            currentVideoId = videoId;
+            document.getElementById('playerTitle').textContent = title || '加载中...';
+            document.getElementById('playerOverlay').classList.add('active');
+            document.getElementById('downloadBtn').textContent = '⏳ 获取地址中...';
+            document.getElementById('downloadBtn').disabled = true;
+
+            const player = document.getElementById('videoPlayer');
+            if (currentHls) {
+                currentHls.destroy();
+                currentHls = null;
+            }
+            player.src = '';
+            player.poster = '';
+
+            const epList = document.getElementById('episodeList');
+            epList.innerHTML = '<span style="color:#666;font-size:13px">加载剧集...</span>';
+
+            try {
+                let data;
+                if (videoMeta && videoMeta.play_url) {
+                    data = {
+                        id: videoId,
+                        title: videoMeta.title || title,
+                        play_url: videoMeta.play_url || '',
+                        proxy_url: videoMeta.proxy_url || '',
+                        episodes: [],
+                        source: videoMeta.source || 'list',
+                    };
+                } else {
+                    const res = await fetch(`/api/video/${videoId}`);
+                    data = await res.json();
+                }
+
+                if (data.error) {
+                    document.getElementById('playerTitle').textContent = '加载失败: ' + data.error;
+                    document.getElementById('downloadBtn').textContent = '✕ 失败';
+                    document.getElementById('downloadBtn').disabled = true;
+                    return;
+                }
+
+                document.getElementById('playerTitle').textContent = data.title || title;
+                currentPlayUrl = data.play_url || '';
+                currentProxyUrl = data.proxy_url || currentPlayUrl || '';
+
+                // 设置视频源 - 优先走本地代理，避免第三方 CORS 拦截
+                const playableUrl = currentProxyUrl || currentPlayUrl;
+                if (playableUrl) {
+                    if (playableUrl.includes('.m3u8') || currentPlayUrl.includes('.m3u8')) {
+                        if (typeof Hls !== 'undefined' && Hls.isSupported()) {
+                            currentHls = new Hls();
+                            currentHls.loadSource(playableUrl);
+                            currentHls.attachMedia(player);
+                            currentHls.on(Hls.Events.MANIFEST_PARSED, () => player.play().catch(() => {}));
+                            currentHls.on(Hls.Events.ERROR, (e, data) => {
+                                console.error('HLS error:', data);
+                                if (data && data.fatal) {
+                                    document.getElementById('playerTitle').textContent = (data.title || title) + ' (播放失败，可尝试复制播放地址)';
+                                }
+                            });
+                        } else if (player.canPlayType('application/vnd.apple.mpegurl')) {
+                            player.src = playableUrl;
+                            player.play().catch(() => {});
+                        } else {
+                            // 无法播放，提供下载链接
+                            document.getElementById('playerTitle').textContent = data.title + ' (无法直接播放，请复制下载链接)';
+                        }
+                    } else {
+                        // 普通视频地址
+                        player.src = playableUrl;
+                        player.play().catch(() => {});
+                    }
+                } else {
+                    document.getElementById('playerTitle').textContent = (data.title || title) + ' (暂无播放地址)';
+                }
+
+                // 剧集列表
+                if (data.episodes && data.episodes.length > 0) {
+                    epList.innerHTML = '';
+                    data.episodes.forEach((ep, i) => {
+                        const btn = document.createElement('button');
+                        btn.className = 'episode-btn' + (i === 0 ? ' active' : '');
+                        btn.textContent = ep.title || `第${i+1}集`;
+                        btn.onclick = () => {
+                            document.querySelectorAll('.episode-btn').forEach(b => b.classList.remove('active'));
+                            btn.classList.add('active');
+                            // 提取ID并播放
+                            const epId = ep.url.split('/').pop();
+                            playVideo(epId, ep.title);
+                        };
+                        epList.appendChild(btn);
+                    });
+                } else {
+                    epList.innerHTML = '';
+                }
+
+                document.getElementById('downloadBtn').textContent = currentPlayUrl ? '📋 复制播放地址' : '⚠ 无播放地址';
+                document.getElementById('downloadBtn').disabled = !currentPlayUrl;
+            } catch (e) {
+                document.getElementById('playerTitle').textContent = '加载失败: ' + e.message;
+            }
+        }
+
+        function closePlayer() {
+            document.getElementById('playerOverlay').classList.remove('active');
+            if (currentHls) {
+                currentHls.destroy();
+                currentHls = null;
+            }
+            document.getElementById('videoPlayer').pause();
+            document.getElementById('videoPlayer').src = '';
+        }
+
+        function downloadVideo() {
+            if (currentPlayUrl) {
+                const ta = document.createElement('textarea');
+                ta.value = currentPlayUrl;
+                ta.style.position = 'fixed';
+                ta.style.opacity = '0';
+                document.body.appendChild(ta);
+                ta.select();
+
+                let copied = false;
+                try {
+                    copied = document.execCommand('copy');
+                } catch (e) {}
+                document.body.removeChild(ta);
+
+                if (copied) {
+                    document.getElementById('downloadBtn').textContent = '✅ 已复制!';
+                } else if (navigator.clipboard && navigator.clipboard.writeText) {
+                    navigator.clipboard.writeText(currentPlayUrl).then(() => {
+                        document.getElementById('downloadBtn').textContent = '✅ 已复制!';
+                    }).catch(() => {
+                        document.getElementById('downloadBtn').textContent = '⚠ 复制失败';
+                    });
+                } else {
+                    document.getElementById('downloadBtn').textContent = '⚠ 复制失败';
+                }
+
+                setTimeout(() => {
+                    document.getElementById('downloadBtn').textContent = '📋 复制播放地址';
+                }, 2000);
+            }
+        }
+
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+    </script>
+    <script src="https://cdn.jsdelivr.net/npm/hls.js@latest"></script>
+    <script>
+        // 点击遮罩关闭播放器
+        document.getElementById('playerOverlay').addEventListener('click', function(e) {
+            if (e.target === this) closePlayer();
+        });
+        // ESC 关闭播放器
+        document.addEventListener('keydown', function(e) {
+            if (e.key === 'Escape') closePlayer();
+        });
+    </script>
+</body>
+</html>

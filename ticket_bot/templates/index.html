@@ -1,0 +1,616 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>天安门城楼抢票系统</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            background: #f0f2f5; color: #333; font-size: 14px;
+        }
+        .header {
+            background: linear-gradient(135deg, #c62828, #d32f2f);
+            color: white; padding: 16px 24px;
+            display: flex; align-items: center; justify-content: space-between;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.15);
+            position: sticky; top: 0; z-index: 100;
+        }
+        .header h1 { font-size: 20px; font-weight: 600; }
+        .header .subtitle { font-size: 12px; opacity: 0.85; margin-top: 2px; }
+        .header-status {
+            display: flex; align-items: center; gap: 16px;
+        }
+        .status-badge {
+            display: inline-flex; align-items: center; gap: 6px;
+            padding: 4px 12px; border-radius: 12px;
+            font-size: 12px; font-weight: 500;
+        }
+        .status-badge.running { background: rgba(255,255,255,0.2); color: #fff; }
+        .status-badge.idle { background: rgba(0,0,0,0.2); color: rgba(255,255,255,0.8); }
+        .status-dot {
+            width: 8px; height: 8px; border-radius: 50%; display: inline-block;
+        }
+        .status-dot.green { background: #4caf50; }
+        .status-dot.red { background: #f44336; }
+        .status-dot.yellow { background: #ff9800; }
+        .container { display: flex; gap: 16px; padding: 16px; max-width: 1600px; margin: 0 auto; }
+        .sidebar { width: 280px; flex-shrink: 0; }
+        .main { flex: 1; min-width: 0; }
+        .card {
+            background: white; border-radius: 8px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+            margin-bottom: 16px;
+        }
+        .card-header {
+            padding: 12px 16px; border-bottom: 1px solid #eee;
+            font-weight: 600; font-size: 15px;
+            display: flex; align-items: center; justify-content: space-between;
+        }
+        .card-body { padding: 12px 16px; }
+        .btn {
+            display: inline-flex; align-items: center; gap: 4px;
+            padding: 6px 14px; border: none; border-radius: 4px;
+            font-size: 13px; cursor: pointer; transition: all 0.2s;
+            text-decoration: none;
+        }
+        .btn-primary { background: #d32f2f; color: white; }
+        .btn-primary:hover { background: #b71c1c; }
+        .btn-success { background: #2e7d32; color: white; }
+        .btn-success:hover { background: #1b5e20; }
+        .btn-warning { background: #f57c00; color: white; }
+        .btn-warning:hover { background: #e65100; }
+        .btn-danger { background: #c62828; color: white; }
+        .btn-danger:hover { background: #b71c1c; }
+        .btn-sm { padding: 3px 10px; font-size: 12px; }
+        .btn-outline {
+            background: transparent; border: 1px solid #ddd; color: #666;
+        }
+        .btn-outline:hover { background: #f5f5f5; border-color: #ccc; }
+        .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+        .btn-group { display: flex; gap: 6px; flex-wrap: wrap; }
+        .form-group { margin-bottom: 12px; }
+        .form-group label { display: block; font-size: 12px; color: #666; margin-bottom: 4px; }
+        .form-control {
+            width: 100%; padding: 8px 10px; border: 1px solid #ddd;
+            border-radius: 4px; font-size: 13px; transition: border 0.2s;
+        }
+        .form-control:focus { outline: none; border-color: #d32f2f; }
+        .form-row { display: flex; gap: 10px; }
+        .form-row > * { flex: 1; }
+        select.form-control { appearance: auto; }
+        .table { width: 100%; border-collapse: collapse; font-size: 13px; }
+        .table th, .table td {
+            padding: 8px 10px; text-align: left; border-bottom: 1px solid #eee;
+        }
+        .table th { font-weight: 600; color: #666; font-size: 12px; }
+        .table tr:hover { background: #fafafa; }
+        .table .empty { text-align: center; color: #999; padding: 24px; }
+        .tag {
+            display: inline-block; padding: 2px 8px; border-radius: 3px;
+            font-size: 11px; font-weight: 500;
+        }
+        .tag-success { background: #e8f5e9; color: #2e7d32; }
+        .tag-warning { background: #fff3e0; color: #e65100; }
+        .tag-danger { background: #ffebee; color: #c62828; }
+        .tag-info { background: #e3f2fd; color: #1565c0; }
+        .tag-default { background: #f5f5f5; color: #666; }
+        .log-area {
+            background: #1a1a2e; color: #e0e0e0; font-family: 'Consolas', 'Courier New', monospace;
+            font-size: 12px; padding: 12px; border-radius: 4px;
+            height: 300px; overflow-y: auto; line-height: 1.7;
+        }
+        .log-area .log-time { color: #888; }
+        .log-area .log-ok { color: #4caf50; }
+        .log-area .log-err { color: #f44336; }
+        .log-area .log-warn { color: #ff9800; }
+        .modal-overlay {
+            display: none; position: fixed; top: 0; left: 0; right: 0; bottom: 0;
+            background: rgba(0,0,0,0.5); z-index: 1000;
+            justify-content: center; align-items: center;
+        }
+        .modal-overlay.active { display: flex; }
+        .modal {
+            background: white; border-radius: 8px; padding: 24px;
+            width: 500px; max-width: 90%; max-height: 80vh; overflow-y: auto;
+        }
+        .modal h2 { margin-bottom: 16px; font-size: 18px; }
+        .modal .btn-group { margin-top: 16px; justify-content: flex-end; }
+        .tabs { display: flex; border-bottom: 2px solid #eee; margin-bottom: 12px; }
+        .tab {
+            padding: 8px 16px; cursor: pointer; color: #666;
+            border-bottom: 2px solid transparent; margin-bottom: -2px;
+            font-size: 13px; font-weight: 500;
+        }
+        .tab.active { color: #d32f2f; border-bottom-color: #d32f2f; }
+        .tab-content { display: none; }
+        .tab-content.active { display: block; }
+        .template-hint {
+            background: #fff8e1; border: 1px solid #ffe082; border-radius: 4px;
+            padding: 8px 12px; font-size: 12px; color: #795548; margin-bottom: 8px;
+        }
+        .template-hint code {
+            background: rgba(0,0,0,0.05); padding: 1px 4px; border-radius: 2px;
+            font-family: monospace;
+        }
+        .flex-between { display: flex; align-items: center; justify-content: space-between; }
+        .mt-8 { margin-top: 8px; }
+        .mb-8 { margin-bottom: 8px; }
+        .text-center { text-align: center; }
+        .text-muted { color: #999; }
+        @media (max-width: 900px) {
+            .container { flex-direction: column; }
+            .sidebar { width: 100%; }
+            .form-row { flex-direction: column; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="header">
+    <div>
+        <h1>🏛 天安门城楼抢票系统</h1>
+        <div class="subtitle">自动检测余票 · 多线程抢票 · 一键导入名单 · 自动支付</div>
+    </div>
+    <div class="header-status">
+        <span class="status-badge" id="monitorStatus">
+            <span class="status-dot" id="monitorDot"></span>
+            <span id="monitorText">检测中...</span>
+        </span>
+        <button class="btn btn-danger btn-sm" onclick="stopAll()">⏹ 全部停止</button>
+    </div>
+</div>
+
+<div class="container">
+    <!-- 侧边栏 -->
+    <div class="sidebar">
+        <!-- 设置 -->
+        <div class="card">
+            <div class="card-header">⚙️ 预约设置</div>
+            <div class="card-body">
+                <form id="settingsForm">
+                    <div class="form-group">
+                        <label>目标日期</label>
+                        <select class="form-control" name="target_date">
+                            <option value="">-- 请选择日期 --</option>
+                            {% for d in available_dates %}
+                            <option value="{{ d }}" {% if settings.target_date == d %}selected{% endif %}>{{ d }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>目标时段</label>
+                        <select class="form-control" name="time_slot">
+                            {% for s in time_slots %}
+                            <option value="{{ s }}" {% if settings.target_time_slots and settings.target_time_slots[0] == s %}selected{% endif %}>{{ s }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>并发账号数</label>
+                            <input class="form-control" name="concurrent_accounts" type="number"
+                                   value="{{ settings.concurrent_accounts }}" min="1" max="10">
+                        </div>
+                        <div class="form-group">
+                            <label>重试次数</label>
+                            <input class="form-control" name="max_retries" type="number"
+                                   value="{{ settings.max_retries }}" min="1">
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label>
+                            <input type="checkbox" name="auto_book" {% if settings.auto_book %}checked{% endif %}>
+                            有票自动下单
+                        </label>
+                    </div>
+                    <button type="submit" class="btn btn-primary" style="width:100%">💾 保存设置</button>
+                </form>
+            </div>
+        </div>
+
+        <!-- 操作按钮 -->
+        <div class="card">
+            <div class="card-header">🎯 快速操作</div>
+            <div class="card-body">
+                <div class="btn-group" style="flex-direction:column;">
+                    <button class="btn btn-success" onclick="loginAll()">🔑 批量登录所有账号</button>
+                    <button class="btn btn-primary" onclick="startMonitor()">🔍 开始监控余票</button>
+                    <button class="btn btn-warning" onclick="stopMonitor()">⏹ 停止监控</button>
+                    <button class="btn btn-danger" onclick="startBooking()">🚀 立即抢票</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 主区域 -->
+    <div class="main">
+        <!-- Tabs -->
+        <div class="card">
+            <div class="tabs">
+                <div class="tab active" data-tab="accounts">📋 账号管理</div>
+                <div class="tab" data-tab="visitors">👤 参观人</div>
+                <div class="tab" data-tab="logs">📊 运行日志</div>
+            </div>
+
+            <!-- 账号管理 -->
+            <div class="tab-content active" id="tab-accounts">
+                <div class="card-body">
+                    <div class="flex-between mb-8">
+                        <div class="btn-group">
+                            <button class="btn btn-primary btn-sm" onclick="showAddAccount()">+ 添加账号</button>
+                            <button class="btn btn-outline btn-sm" onclick="showImportAccounts()">📥 一键导入</button>
+                        </div>
+                        <span class="text-muted">{{ accounts|length }} 个账号</span>
+                    </div>
+                    <table class="table">
+                        <thead>
+                            <tr>
+                                <th>账号</th>
+                                <th>状态</th>
+                                <th>上次登录</th>
+                                <th>操作</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for acct in accounts %}
+                            <tr>
+                                <td>{{ acct.username or '(空)' }}</td>
+                                <td>
+                                    <span class="tag
+                                        {% if acct.status == '已登录' %}tag-success
+                                        {% elif '失败' in acct.status or '异常' in acct.status %}tag-danger
+                                        {% elif acct.status == '登录中...' %}tag-warning
+                                        {% else %}tag-default{% endif %}">
+                                        {{ acct.status }}
+                                    </span>
+                                </td>
+                                <td>{{ acct.last_login or '-' }}</td>
+                                <td>
+                                    <div class="btn-group">
+                                        <button class="btn btn-success btn-sm"
+                                                onclick="loginAccount({{ loop.index0 }})">登录</button>
+                                        <button class="btn btn-danger btn-sm"
+                                                onclick="deleteAccount({{ loop.index0 }})">删除</button>
+                                    </div>
+                                </td>
+                            </tr>
+                            {% else %}
+                            <tr><td colspan="4" class="empty">暂无账号, 请添加或导入</td></tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- 参观人管理 -->
+            <div class="tab-content" id="tab-visitors">
+                <div class="card-body">
+                    <div class="flex-between mb-8">
+                        <div class="btn-group">
+                            <button class="btn btn-primary btn-sm" onclick="showAddVisitor()">+ 添加参观人</button>
+                            <button class="btn btn-outline btn-sm" onclick="showImportVisitors()">📥 一键导入</button>
+                        </div>
+                        <span class="text-muted">{{ visitors|length }} 位参观人</span>
+                    </div>
+                    <table class="table">
+                        <thead>
+                            <tr>
+                                <th>姓名</th>
+                                <th>身份证号</th>
+                                <th>手机号</th>
+                                <th>票种</th>
+                                <th>状态</th>
+                                <th>操作</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for v in visitors %}
+                            <tr>
+                                <td>{{ v.name }}</td>
+                                <td>{{ v.id_card }}</td>
+                                <td>{{ v.phone or '-' }}</td>
+                                <td>{{ v.ticket_type }}</td>
+                                <td>
+                                    <span class="tag {% if v.enabled %}tag-success{% else %}tag-default{% endif %}">
+                                        {{ '启用' if v.enabled else '停用' }}
+                                    </span>
+                                </td>
+                                <td>
+                                    <div class="btn-group">
+                                        <button class="btn btn-outline btn-sm"
+                                                onclick="toggleVisitor({{ loop.index0 }})">
+                                            {{ '停用' if v.enabled else '启用' }}
+                                        </button>
+                                        <button class="btn btn-danger btn-sm"
+                                                onclick="deleteVisitor({{ loop.index0 }})">删除</button>
+                                    </div>
+                                </td>
+                            </tr>
+                            {% else %}
+                            <tr><td colspan="6" class="empty">暂无参观人, 请添加或导入</td></tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- 日志 -->
+            <div class="tab-content" id="tab-logs">
+                <div class="card-body">
+                    <div class="log-area" id="logArea">
+                        {% for log in logs %}
+                        <div>{{ log }}</div>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal: 添加账号 -->
+<div class="modal-overlay" id="addAccountModal">
+    <div class="modal">
+        <h2>添加账号</h2>
+        <form onsubmit="addAccount(event)">
+            <div class="form-group">
+                <label>用户名/手机号</label>
+                <input class="form-control" name="username" required>
+            </div>
+            <div class="form-group">
+                <label>密码</label>
+                <input class="form-control" type="password" name="password" required>
+            </div>
+            <div class="btn-group">
+                <button type="button" class="btn btn-outline" onclick="closeModal('addAccountModal')">取消</button>
+                <button type="submit" class="btn btn-primary">确认添加</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Modal: 导入账号 -->
+<div class="modal-overlay" id="importAccountsModal">
+    <div class="modal">
+        <h2>一键导入账号</h2>
+        <div class="template-hint">
+            📌 CSV格式: 每行一个账号, <code>username,password</code>
+        </div>
+        <form onsubmit="importAccounts(event)">
+            <div class="form-group">
+                <label>选择CSV文件</label>
+                <input class="form-control" type="file" name="file" accept=".csv,.txt" required>
+            </div>
+            <div class="btn-group">
+                <button type="button" class="btn btn-outline" onclick="closeModal('importAccountsModal')">取消</button>
+                <button type="submit" class="btn btn-primary">导入</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Modal: 添加参观人 -->
+<div class="modal-overlay" id="addVisitorModal">
+    <div class="modal">
+        <h2>添加参观人</h2>
+        <form onsubmit="addVisitor(event)">
+            <div class="form-group">
+                <label>姓名</label>
+                <input class="form-control" name="name" required>
+            </div>
+            <div class="form-group">
+                <label>身份证号</label>
+                <input class="form-control" name="id_card" required>
+            </div>
+            <div class="form-group">
+                <label>手机号</label>
+                <input class="form-control" name="phone">
+            </div>
+            <div class="form-group">
+                <label>票种</label>
+                <select class="form-control" name="ticket_type">
+                    <option value="成人票">成人票 (15元)</option>
+                    <option value="优惠票">优惠票 (5元)</option>
+                    <option value="免费票">免费票</option>
+                </select>
+            </div>
+            <div class="btn-group">
+                <button type="button" class="btn btn-outline" onclick="closeModal('addVisitorModal')">取消</button>
+                <button type="submit" class="btn btn-primary">确认添加</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Modal: 导入参观人 -->
+<div class="modal-overlay" id="importVisitorsModal">
+    <div class="modal">
+        <h2>一键导入参观人</h2>
+        <div class="template-hint">
+            📌 CSV格式: 每行一个参观人, <code>name,id_card,phone,ticket_type</code><br>
+            票种可选: 成人票/优惠票/免费票
+        </div>
+        <form onsubmit="importVisitors(event)">
+            <div class="form-group">
+                <label>选择CSV文件</label>
+                <input class="form-control" type="file" name="file" accept=".csv,.txt" required>
+            </div>
+            <div class="btn-group">
+                <button type="button" class="btn btn-outline" onclick="closeModal('importVisitorsModal')">取消</button>
+                <button type="submit" class="btn btn-primary">导入</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+// ===== Tab切换 =====
+document.querySelectorAll('.tab').forEach(tab => {
+    tab.addEventListener('click', () => {
+        document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+        document.querySelectorAll('.tab-content').forEach(tc => tc.classList.remove('active'));
+        tab.classList.add('active');
+        document.getElementById('tab-' + tab.dataset.tab).classList.add('active');
+    });
+});
+
+// ===== Modal =====
+function showModal(id) { document.getElementById(id).classList.add('active'); }
+function closeModal(id) { document.getElementById(id).classList.remove('active'); }
+
+function showAddAccount() { showModal('addAccountModal'); }
+function showImportAccounts() { showModal('importAccountsModal'); }
+function showAddVisitor() { showModal('addVisitorModal'); }
+function showImportVisitors() { showModal('importVisitorsModal'); }
+
+// ===== API调用 =====
+async function api(url, body) {
+    const resp = await fetch(url, {
+        method: 'POST',
+        headers: body instanceof FormData ? {} : {'Content-Type': 'application/x-www-form-urlencoded'},
+        body: body instanceof FormData ? body : new URLSearchParams(body)
+    });
+    return resp.json();
+}
+
+// ===== 账号操作 =====
+async function addAccount(e) {
+    e.preventDefault();
+    const fd = new FormData(e.target);
+    await api('/api/account/add', fd);
+    closeModal('addAccountModal');
+    location.reload();
+}
+
+async function importAccounts(e) {
+    e.preventDefault();
+    const fd = new FormData(e.target);
+    await api('/api/account/import', fd);
+    closeModal('importAccountsModal');
+    location.reload();
+}
+
+async function loginAccount(index) {
+    await api(`/api/account/login/${index}`);
+    setTimeout(() => location.reload(), 2000);
+}
+
+async function loginAll() {
+    await api('/api/account/login-all');
+    setTimeout(() => location.reload(), 3000);
+}
+
+async function deleteAccount(index) {
+    if (!confirm('确定删除该账号?')) return;
+    await api(`/api/account/delete/${index}`);
+    location.reload();
+}
+
+// ===== 参观人操作 =====
+async function addVisitor(e) {
+    e.preventDefault();
+    const fd = new FormData(e.target);
+    await api('/api/visitor/add', fd);
+    closeModal('addVisitorModal');
+    location.reload();
+}
+
+async function importVisitors(e) {
+    e.preventDefault();
+    const fd = new FormData(e.target);
+    await api('/api/visitor/import', fd);
+    closeModal('importVisitorsModal');
+    location.reload();
+}
+
+async function toggleVisitor(index) {
+    await api(`/api/visitor/toggle/${index}`);
+    location.reload();
+}
+
+async function deleteVisitor(index) {
+    if (!confirm('确定删除该参观人?')) return;
+    await api(`/api/visitor/delete/${index}`);
+    location.reload();
+}
+
+// ===== 设置 =====
+document.getElementById('settingsForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const fd = new FormData(e.target);
+    await api('/api/settings/update', fd);
+    alert('✅ 设置已保存');
+});
+
+// ===== 操作 =====
+async function startMonitor() {
+    const date = document.querySelector('[name="target_date"]').value;
+    if (!date) { alert('请先选择目标日期'); return; }
+    await api('/api/monitor/start', { target_date: date });
+    alert('🔍 监控已启动');
+}
+
+async function stopMonitor() {
+    await api('/api/monitor/stop');
+}
+
+async function startBooking() {
+    const date = document.querySelector('[name="target_date"]').value;
+    if (!date) { alert('请先选择目标日期'); return; }
+    if (!confirm('确定开始抢票?')) return;
+    const fd = new FormData(document.getElementById('settingsForm'));
+    await api('/api/book/start', fd);
+    alert('🚀 抢票任务已提交');
+}
+
+async function stopAll() {
+    if (!confirm('确定停止所有任务?')) return;
+    await api('/api/stop');
+}
+
+// ===== 状态刷新 =====
+async function refreshStatus() {
+    try {
+        const data = await (await fetch('/api/status')).json();
+        const dot = document.getElementById('monitorDot');
+        const text = document.getElementById('monitorText');
+        const badge = document.getElementById('monitorStatus');
+
+        if (data.is_monitoring) {
+            dot.className = 'status-dot green';
+            text.textContent = data.ticket_available ? '🎫 有余票!' : '🔄 监控中...';
+            badge.className = 'status-badge running';
+        } else {
+            dot.className = 'status-dot yellow';
+            text.textContent = '⏹ 空闲';
+            badge.className = 'status-badge idle';
+        }
+    } catch(e) {}
+}
+
+async function refreshLogs() {
+    try {
+        const data = await (await fetch('/api/logs?count=50')).json();
+        const area = document.getElementById('logArea');
+        if (data.logs) {
+            area.innerHTML = data.logs.map(l => `<div>${escapeHtml(l)}</div>`).join('');
+            area.scrollTop = area.scrollHeight;
+        }
+    } catch(e) {}
+}
+
+function escapeHtml(text) {
+    const d = document.createElement('div');
+    d.textContent = text;
+    return d.innerHTML;
+}
+
+// 定时刷新
+setInterval(refreshStatus, 3000);
+setInterval(refreshLogs, 2000);
+refreshStatus();
+</script>
+</body>
+</html>

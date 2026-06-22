@@ -1,0 +1,517 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Novel Reader</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:-apple-system,'Microsoft YaHei',sans-serif;background:#f5f5f5;color:#333;font-size:15px}
+.header{background:linear-gradient(135deg,#1a1a2e 0%,#16213e 100%);color:#fff;padding:14px 16px;text-align:center}
+.header h1{font-size:18px}
+.header p{opacity:.8;font-size:12px;margin-top:3px}
+
+.tab-bar{display:flex;background:#fff;border-bottom:1px solid #e0e0e0;position:sticky;top:0;z-index:50}
+.tab{flex:1;text-align:center;padding:12px 8px;font-size:14px;font-weight:500;color:#888;cursor:pointer;border-bottom:2px solid transparent;transition:.2s}
+.tab.active{color:#1a1a2e;border-bottom-color:#1a1a2e}
+
+.panel{display:none}
+.panel.active{display:block}
+
+.search-box{background:#fff;border-radius:8px;padding:10px;margin:10px;box-shadow:0 1px 3px rgba(0,0,0,.06);display:flex;gap:6px;flex-wrap:wrap}
+.search-box input{flex:1;min-width:140px;padding:9px 10px;border:2px solid #e0e0e0;border-radius:6px;font-size:15px;outline:none}
+.search-box input:focus{border-color:#1a1a2e}
+.search-box button{padding:9px 16px;background:#1a1a2e;color:#fff;border:none;border-radius:6px;font-size:14px;cursor:pointer}
+.search-box button:disabled{opacity:.5}
+
+.card{background:#fff;border-radius:8px;padding:12px 14px;margin:0 10px 8px;box-shadow:0 1px 2px rgba(0,0,0,.05)}
+.card .title{font-size:15px;font-weight:600;color:#333;margin-bottom:3px}
+.card .meta{font-size:12px;color:#888}
+.loading{text-align:center;padding:30px;color:#999}
+.spinner{display:inline-block;width:22px;height:22px;border:3px solid #e0e0e0;border-top-color:#1a1a2e;border-radius:50%;animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+.chapter-item{background:#fff;border-radius:6px;padding:10px 12px;margin:0 10px 4px;display:flex;align-items:center;gap:8px;box-shadow:0 1px 1px rgba(0,0,0,.03)}
+.chapter-item .idx{color:#999;font-size:12px;min-width:24px}
+.chapter-item input[type=checkbox]{width:18px;height:18px;flex-shrink:0}
+.chapter-item .title{flex:1;font-size:14px;color:#333;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.chapter-item button{padding:5px 12px;border:none;border-radius:4px;font-size:12px;cursor:pointer;white-space:nowrap}
+.chapter-item .btn-read{background:#e8eaf6;color:#1a1a2e}
+.chapter-item .btn-dl{background:#fce4ec;color:#c62828}
+
+.book-selector{background:#fff;padding:10px 14px;border-bottom:1px solid #eee;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.book-selector label{font-size:13px;color:#666;font-weight:500;flex-shrink:0}
+.book-selector select{flex:1;min-width:120px;padding:7px 10px;border:2px solid #e0e0e0;border-radius:6px;font-size:14px;background:#fff}
+.book-selector select:focus{border-color:#1a1a2e;outline:none}
+
+.book-actions{background:#fff;padding:8px 10px;display:flex;gap:6px;flex-wrap:wrap;align-items:center;border-bottom:1px solid #eee}
+.book-actions button{flex:1;min-width:100px;padding:8px 12px;border:none;border-radius:6px;font-size:13px;cursor:pointer}
+.btn-book-all{background:#1a1a2e;color:#fff}
+.btn-book-all:disabled{opacity:.5}
+.btn-book-sel{background:#e8eaf6;color:#1a1a2e;border:1px solid #c5cae9}
+.btn-sel-all{background:#fff;color:#666;border:1px solid #ddd;font-size:12px;padding:6px 10px}
+
+.chapter-list-inner{padding:4px 0}
+
+.reader-header{background:#fff;padding:12px 10px;border-bottom:1px solid #eee;display:flex;align-items:center;gap:8px;position:sticky;top:0;z-index:50}
+.reader-header button{padding:6px 14px;border:1px solid #ddd;border-radius:4px;background:#fff;cursor:pointer;font-size:13px}
+.reader-header .r-title{flex:1;font-size:14px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.reader-content{padding:12px 14px;line-height:1.9;font-size:15px;color:#333}
+.reader-content p{margin-bottom:.5em}
+.reader-footer{text-align:center;padding:12px;color:#999;font-size:12px}
+
+a{color:#1a1a2e;text-decoration:none}
+.empty{text-align:center;padding:30px;color:#bbb;font-size:14px}
+.badge{display:inline-block;background:#e8eaf6;color:#1a1a2e;font-size:11px;padding:2px 6px;border-radius:3px;margin-right:3px}
+.book-tab-bar{display:flex;overflow-x:auto;background:#fff;border-bottom:1px solid #eee;white-space:nowrap;-webkit-overflow-scrolling:touch}
+.book-tab{padding:10px 14px;font-size:13px;color:#666;cursor:pointer;border-bottom:2px solid transparent;flex-shrink:0;max-width:160px;overflow:hidden;text-overflow:ellipsis}
+.book-tab.active{color:#1a1a2e;border-bottom-color:#1a1a2e;font-weight:600}
+</style>
+</head>
+<body>
+
+<div class="header">
+  <h1>Novel Reader</h1>
+  <p>crazyhome2000.com 小说阅读器</p>
+</div>
+
+<div class="tab-bar">
+  <div class="tab active" onclick="switchTab('search')">搜索</div>
+  <div class="tab" onclick="switchTab('tag')">Tag</div>
+  <div class="tab" onclick="switchTab('chapters')">章节</div>
+  <div class="tab" onclick="switchTab('reader')">阅读</div>
+</div>
+
+<!-- ===== 搜索面板 ===== -->
+<div id="panel-search" class="panel active">
+  <div class="search-box">
+    <input id="kw" placeholder="搜索关键词..." onkeydown="if(event.key==='Enter') doSearch()">
+    <button id="searchBtn" onclick="doSearch()">搜索</button>
+  </div>
+  <div id="searchResults"></div>
+  <div style="height:20px"></div>
+</div>
+
+<!-- ===== Tag面板 ===== -->
+<div id="panel-tag" class="panel">
+  <div class="search-box">
+    <input id="tagInput" placeholder="输入tag slug..." value="%e6%88%91%e7%9a%84%e6%b8%85%e7%ba%af%e6%a0%a1%e8%8a%b1%e5%a5%b3%e5%8f%8b%e6%89%8d%e6%b2%a1%e9%82%a3%e4%b9%88%e5%ae%b9%e6%98%93%e7%99%bd%e7%bb%99" onkeydown="if(event.key==='Enter') loadTag()">
+    <button id="tagBtn" onclick="loadTag()">获取章节</button>
+  </div>
+  <div id="tagInfo" style="font-size:12px;color:#888;padding:0 14px 8px"></div>
+  <div id="tagResults"></div>
+  <div style="height:20px"></div>
+</div>
+
+<!-- ===== 章节面板 ===== -->
+<div id="panel-chapters" class="panel">
+  <!-- 书名选择标签栏 -->
+  <div class="book-tab-bar" id="bookTabBar"></div>
+
+  <!-- 当前书籍操作栏 -->
+  <div class="book-actions" id="bookActions">
+    <button class="btn-sel-all" id="selAllBtn" onclick="toggleSelectAll()">全选</button>
+    <button class="btn-book-sel" id="dlSelectedBtn" onclick="downloadSelected()">下载选中</button>
+    <button class="btn-book-all" id="dlBookBtn" onclick="downloadCurrentBook()">⬇ 本书合并</button>
+  </div>
+
+  <!-- 章节列表 -->
+  <div class="chapter-list-inner" id="chapterList"></div>
+
+  <div style="height:20px"></div>
+</div>
+
+<!-- ===== 阅读面板 ===== -->
+<div id="panel-reader" class="panel">
+  <div class="reader-header">
+    <button onclick="switchTab('chapters')">← 返回</button>
+    <span class="r-title" id="readerTitle">选择章节开始阅读</span>
+    <button id="readerDlBtn" onclick="downloadCurrent()">⬇ 下载</button>
+  </div>
+  <div id="readerContent" class="reader-content"></div>
+  <div class="reader-footer" id="readerFooter"></div>
+</div>
+
+<script>
+// ===== 测试用 Mock Android Bridge（浏览器环境下模拟） =====
+if (typeof AndroidBridge === 'undefined') {
+  console.log('[Mock] AndroidBridge not found, using mock')
+  // 模拟数据：多本书
+  const MOCK_BOOKS = [
+    { name: "我的清纯校花女友才没那么容易白给", chapters: Array.from({length:35}, (_,i) => ({title:`我的清纯校花女友才没那么容易白给 ${i+1}${i===30?' IF':i===31?' 同人':''}`,url:`https://example.com/ch/${i+1}`})) },
+    { name: "燕云长歌", chapters: Array.from({length:8}, (_,i) => ({title:`燕云长歌 ${i+1}`,url:`https://example.com/yy/${i+1}`})) },
+    { name: "夫人请住口", chapters: Array.from({length:5}, (_,i) => ({title:`夫人请住口 ${i+1}`,url:`https://example.com/fr/${i+1}`})) },
+  ]
+  window.AndroidBridge = {
+    search(kw, cbId) {
+      console.log('[Mock] search', kw)
+      setTimeout(() => window.__asyncCallback(cbId, JSON.stringify({results:[{title:'我的清纯校花女友才没那么容易白给',url:'https://example.com/tag/test/',excerpt:'35章'}]})), 300)
+    },
+    getChapters(tag, cbId) {
+      console.log('[Mock] getChapters', tag)
+      const books = MOCK_BOOKS
+      setTimeout(() => window.__asyncCallback(cbId, JSON.stringify({books, totalBooks: books.length, totalChapters: books.reduce((s,b) => s+b.chapters.length, 0)})), 500)
+    },
+    getContent(url, cbId) {
+      console.log('[Mock] getContent', url)
+      const idx = url.match(/(\d+)/)
+      const n = idx ? idx[1] : '?'
+      const mock = `这是第 ${n} 章的模拟正文内容。\n\n在浏览器模式下无法获取真实内容，请安装 APK 后体验。`
+      setTimeout(() => window.__asyncCallback(cbId, JSON.stringify({title:'第'+n+'章', content:mock, url})), 200)
+    },
+    saveFile(dir, name, content) { console.log('[Mock] saveFile', dir, name, content.length) },
+    saveChapterFiles(dir, json) { console.log('[Mock] saveChapterFiles', dir, json) },
+    getSavePath() { return '/mock/sdcard/novel_reader' },
+  }
+} else {
+  console.log('[Mock] AndroidBridge found, using real bridge')
+}
+
+// ===== 异步回调系统 =====
+let _cbId = 0
+const _pending = {}
+
+window.__asyncCallback = function(callbackId, json) {
+  const cb = _pending[callbackId]
+  if (cb) {
+    delete _pending[callbackId]
+    try { cb(JSON.parse(json)) } catch(e) { cb(null) }
+  }
+}
+
+function bridgeCall(method, ...args) {
+  return new Promise(resolve => {
+    const id = ++_cbId
+    _pending[id] = resolve
+    AndroidBridge[method](...args.concat([String(id)]))
+  })
+}
+
+// ===== 状态 =====
+const state = {
+  books: [],           // [{name, chapters:[{title, url}]}]
+  currentBookIdx: 0,   // 当前选中书籍在 books 中的索引
+  selectedChapters: new Set(), // 当前书籍中选中的章节索引
+  currentChapterIdx: -1,
+}
+
+// ===== Tab切换 =====
+function switchTab(name) {
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'))
+  document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'))
+  document.querySelector(`.tab[onclick*='${name}']`).classList.add('active')
+  document.getElementById(`panel-${name}`).classList.add('active')
+}
+
+// ===== 搜索 =====
+async function doSearch() {
+  const kw = document.getElementById('kw').value.trim()
+  if (!kw) return
+
+  document.getElementById('searchBtn').disabled = true
+  document.getElementById('searchResults').innerHTML = '<div class="loading"><div class="spinner"></div><br>搜索中...</div>'
+
+  const data = await bridgeCall('search', kw)
+  document.getElementById('searchBtn').disabled = false
+
+  const el = document.getElementById('searchResults')
+  if (!data.results || data.results.length === 0) {
+    el.innerHTML = '<div class="empty">未找到结果</div>'
+    return
+  }
+
+  let html = `<div style="font-size:12px;color:#888;padding:0 14px 8px">找到 ${data.total} 条</div>`
+  for (const r of data.results) {
+    html += `<div class="card" onclick="openUrl('${esc(r.url)}')">
+      <div class="title">${esc(r.title)}</div>
+      <div class="meta">${esc(r.excerpt || r.url)}</div>
+    </div>`
+  }
+  el.innerHTML = html
+}
+
+function openUrl(url) {
+  const m = url.match(/\/tag\/([^/]+)/)
+  if (m) {
+    document.getElementById('tagInput').value = decodeURIComponent(m[1])
+    switchTab('tag')
+    loadTag()
+  } else {
+    loadReader(url, '', -1)
+  }
+}
+
+// ===== Tag -> 章节（按书分组） =====
+async function loadTag() {
+  const tag = document.getElementById('tagInput').value.trim()
+  if (!tag) return
+
+  document.getElementById('tagBtn').disabled = true
+  document.getElementById('tagResults').innerHTML = '<div class="loading"><div class="spinner"></div>获取章节中...</div>'
+
+  const data = await bridgeCall('getChapters', tag)
+  document.getElementById('tagBtn').disabled = false
+
+  const el = document.getElementById('tagResults')
+  const info = document.getElementById('tagInfo')
+
+  if (!data.books || data.books.length === 0) {
+    el.innerHTML = '<div class="empty">未获取到章节, 请检查tag</div>'
+    return
+  }
+
+  // 保存多本书
+  state.books = data.books
+  state.currentBookIdx = 0
+  state.selectedChapters = new Set()
+  state.currentChapterIdx = -1
+
+  info.textContent = `共 ${data.totalBooks} 本书, ${data.totalChapters} 章`
+
+  // 渲染书籍标签栏
+  renderBookTabs()
+
+  // 渲染章节列表（第一本书）
+  renderChapterList()
+
+  // 更新 tagResults（展示所有书的概览）
+  let html = `<div style="font-size:12px;color:#888;padding:0 14px 8px">共 ${data.totalBooks} 本书, ${data.totalChapters} 章</div>`
+  for (let b = 0; b < data.books.length; b++) {
+    const book = data.books[b]
+    html += `<div class="card" onclick="selectBook(${b})">
+      <div class="title">${esc(book.name)} <span class="badge">${book.chapters.length}章</span></div>
+    </div>`
+  }
+  el.innerHTML = html
+
+  switchTab('chapters')
+}
+
+// 渲染书籍标签栏
+function renderBookTabs() {
+  const bar = document.getElementById('bookTabBar')
+  if (state.books.length <= 1) {
+    bar.style.display = 'none'
+    return
+  }
+  bar.style.display = 'flex'
+  let html = ''
+  for (let i = 0; i < state.books.length; i++) {
+    const book = state.books[i]
+    const active = i === state.currentBookIdx ? ' active' : ''
+    html += `<div class="book-tab${active}" data-idx="${i}" onclick="selectBook(${i})">
+      ${esc(book.name)} (${book.chapters.length})
+    </div>`
+  }
+  bar.innerHTML = html
+}
+
+// 选择书籍
+function selectBook(idx) {
+  state.currentBookIdx = idx
+  state.selectedChapters = new Set()
+  state.currentChapterIdx = -1
+
+  // 更新标签栏激活状态
+  document.querySelectorAll('.book-tab').forEach((t, i) => {
+    t.classList.toggle('active', i === idx)
+  })
+
+  renderChapterList()
+  switchTab('chapters')
+}
+
+// 渲染当前书籍的章节列表
+function renderChapterList() {
+  const book = state.books[state.currentBookIdx]
+  if (!book) return
+
+  const list = document.getElementById('chapterList')
+  let html = ''
+  for (let i = 0; i < book.chapters.length; i++) {
+    const ch = book.chapters[i]
+    const checked = state.selectedChapters.has(i) ? 'checked' : ''
+    html += `<div class="chapter-item">
+      <input type="checkbox" ${checked} onchange="toggleChapter(${i})">
+      <span class="idx">${i+1}</span>
+      <span class="title">${esc(ch.title)}</span>
+      <button class="btn-read" onclick="loadReader('${esc(ch.url)}', '${esc(ch.title)}', ${i})">读</button>
+      <button class="btn-dl" onclick="downloadChapter(${i})">⬇</button>
+    </div>`
+  }
+  list.innerHTML = html
+
+  updateSelAllBtn()
+}
+
+// 切换章节选中
+function toggleChapter(idx) {
+  if (state.selectedChapters.has(idx)) {
+    state.selectedChapters.delete(idx)
+  } else {
+    state.selectedChapters.add(idx)
+  }
+  updateSelAllBtn()
+}
+
+// 更新全选按钮文字
+function updateSelAllBtn() {
+  const book = state.books[state.currentBookIdx]
+  const allSelected = book && state.selectedChapters.size === book.chapters.length
+  document.getElementById('selAllBtn').textContent = allSelected ? '取消全选' : '全选'
+}
+
+// 全选/取消全选
+function toggleSelectAll() {
+  const book = state.books[state.currentBookIdx]
+  if (!book) return
+
+  const allSelected = state.selectedChapters.size === book.chapters.length
+  if (allSelected) {
+    state.selectedChapters.clear()
+  } else {
+    for (let i = 0; i < book.chapters.length; i++) {
+      state.selectedChapters.add(i)
+    }
+  }
+  // 更新 checkbox 状态
+  const checkboxes = document.querySelectorAll('#chapterList input[type=checkbox]')
+  checkboxes.forEach((cb, i) => { cb.checked = !allSelected })
+  updateSelAllBtn()
+}
+
+// ===== 阅读 =====
+async function loadReader(url, title, idx) {
+  state.currentChapterIdx = idx >= 0 ? idx : -1
+
+  document.getElementById('readerTitle').textContent = '加载中...'
+  document.getElementById('readerContent').innerHTML = '<div class="loading"><div class="spinner"></div></div>'
+  switchTab('reader')
+
+  const data = await bridgeCall('getContent', url)
+
+  document.getElementById('readerTitle').textContent = data.title || title || '未命名'
+  const content = data.content || '(内容为空)'
+
+  const paras = content.split('\n\n')
+  let html = ''
+  for (const p of paras) {
+    if (p.trim()) html += `<p>${esc(p)}</p>`
+  }
+  document.getElementById('readerContent').innerHTML = html
+  document.getElementById('readerFooter').textContent = `${paras.length} 段落 · 约${content.length}字`
+
+  window.scrollTo(0, 0)
+}
+
+// ===== 下载单章 =====
+async function downloadChapter(idx) {
+  const book = state.books[state.currentBookIdx]
+  if (!book) return
+  const ch = book.chapters[idx]
+  if (!ch) return
+
+  const data = await bridgeCall('getContent', ch.url)
+  const fileName = `${(data.title || ch.title).replace(/[/:?"<>|]/g,'_')}.txt`
+  const content = `${data.title}\n${'='.repeat(40)}\n\n${data.content}`
+
+  AndroidBridge.saveFile(book.name, fileName, content)
+  alert(`已保存: ${fileName}\n路径: ${AndroidBridge.getSavePath()}/${book.name}/`)
+}
+
+// ===== 下载当前书籍选中章节 =====
+async function downloadSelected() {
+  const book = state.books[state.currentBookIdx]
+  if (!book || state.selectedChapters.size === 0) {
+    alert('请先选择章节')
+    return
+  }
+
+  const btn = document.getElementById('dlSelectedBtn')
+  btn.disabled = true
+  btn.textContent = '下载中...'
+
+  const selected = Array.from(state.selectedChapters).sort((a, b) => a - b)
+  const parts = new Array(selected.length)
+  let done = 0
+
+  await Promise.all(selected.map(async (chIdx, posInSel) => {
+    const ch = book.chapters[chIdx]
+    try {
+      const data = await bridgeCall('getContent', ch.url)
+      parts[posInSel] = `${'='.repeat(40)}\n  ${data.title || ch.title}\n${'='.repeat(40)}\n\n${data.content || ''}\n\n`
+    } catch(e) {
+      parts[posInSel] = `\n[${ch.title} - 下载失败]\n\n`
+    }
+    done++
+    btn.textContent = `下载中... ${Math.round(done/selected.length*100)}%`
+  }))
+
+  const selectedText = parts.join('')
+  const fileName = `${book.name}【选中${selected.length}章】.txt`
+  AndroidBridge.saveFile(book.name, fileName, selectedText)
+
+  btn.disabled = false
+  btn.textContent = '下载选中'
+  alert(`已保存: ${fileName}\n路径: ${AndroidBridge.getSavePath()}/${book.name}/`)
+}
+
+// ===== 下载当前书籍全部章节（合并为1个TXT） =====
+async function downloadCurrentBook() {
+  const book = state.books[state.currentBookIdx]
+  if (!book) return
+
+  const btn = document.getElementById('dlBookBtn')
+  btn.disabled = true
+  btn.textContent = '下载中...'
+
+  const total = book.chapters.length
+  const parts = new Array(total)
+  let done = 0
+
+  const CONCURRENCY = 5
+  const workers = []
+  for (let w = 0; w < CONCURRENCY; w++) {
+    workers.push((async () => {
+      for (let i = w; i < total; i += CONCURRENCY) {
+        const ch = book.chapters[i]
+        try {
+          const data = await bridgeCall('getContent', ch.url)
+          parts[i] = `${'='.repeat(40)}\n  ${data.title || ch.title}\n${'='.repeat(40)}\n\n${data.content || ''}\n\n`
+        } catch(e) {
+          parts[i] = `\n[${ch.title} - 下载失败]\n\n`
+        }
+        done++
+        btn.textContent = `下载中... ${Math.round(done/total*100)}%`
+      }
+    })())
+  }
+  await Promise.all(workers)
+
+  const fullText = `${book.name}\n共${total}章\n\n${parts.join('')}`
+  AndroidBridge.saveFile(book.name, `${book.name}.txt`, fullText)
+
+  btn.disabled = false
+  btn.textContent = '⬇ 本书合并'
+  alert(`下载完成!\n文件: ${book.name}.txt\n路径: ${AndroidBridge.getSavePath()}/${book.name}/`)
+}
+
+// ===== 下载当前阅读章节 =====
+function downloadCurrent() {
+  if (state.currentChapterIdx < 0) {
+    alert('请先阅读一个章节')
+    return
+  }
+  downloadChapter(state.currentChapterIdx)
+}
+
+// ===== 工具 =====
+function esc(s) {
+  if (!s) return ''
+  const d = document.createElement('div')
+  d.textContent = s
+  return d.innerHTML
+}
+</script>
+</body>
+</html>
